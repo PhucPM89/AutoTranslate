@@ -2,8 +2,6 @@ name: Reconcile Catalog & Sync
 
 # Tự động đối soát tiến độ toàn bộ thư viện trên R2 và xuất bản snapshot catalog/latest.json lên CDN
 on:
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
     inputs:
       book:
@@ -49,7 +47,7 @@ jobs:
       - name: Reconcile Books & Publish Catalog Snapshot
         run: |
           if [ -n "$RECONCILE_BOOK_INPUT" ]; then
-            node scripts/reconcile-translated-books.js --book "$RECONCILE_BOOK_INPUT" --concurrency 6
+            node scripts/reconcile-translated-books.js --book "$RECONCILE_BOOK_INPUT" --concurrency 1 --batch-size 10
           else
-            node scripts/reconcile-translated-books.js --concurrency 6 --force-snapshot
+            node scripts/reconcile-translated-books.js --concurrency 1 --batch-size 10 --force-snapshot
           fi
