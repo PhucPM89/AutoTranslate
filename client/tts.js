@@ -774,7 +774,7 @@ class TTSEngine {
       audio.playbackRate = this.speed;
 
       audio.ontimeupdate = () => {
-        if (session !== this._session || !this.isPlaying) return;
+        if (session !== this._session || !this.isPlaying || this.isPaused) return;
         const base = index / Math.max(1, this.paragraphs.length);
         const sub = audio.duration ? (audio.currentTime / audio.duration) / Math.max(1, this.paragraphs.length) : 0;
         this.onTimeUpdate?.({
