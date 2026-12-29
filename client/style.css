@@ -15425,10 +15425,10 @@ body.is-admin-workspace {
 .admin-sidebar-nav {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 0.9rem 0.75rem;
+  padding: 0.65rem 0.7rem;
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 0.8rem;
 }
 
 .admin-sidebar-nav[hidden] {
@@ -15454,8 +15454,8 @@ body.is-admin-workspace {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.68rem;
-  padding: 0.62rem 0.75rem;
+  gap: 0.65rem;
+  padding: 0.5rem 0.72rem;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
@@ -15697,7 +15697,7 @@ body.is-admin-workspace {
 
 .overview-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.95rem;
 }
 
@@ -16215,6 +16215,9 @@ body.is-admin-workspace {
 }
 
 @media (max-width: 1080px) {
+  .overview-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .overview-charts-grid,
   .overview-ops-grid,
   .stats-detail-layout {
@@ -16262,6 +16265,7 @@ body.is-admin-workspace {
 }
 
 @media (max-width: 600px) {
+  .overview-kpi-grid,
   .overview-pipelines-grid {
     grid-template-columns: minmax(0, 1fr);
   }
