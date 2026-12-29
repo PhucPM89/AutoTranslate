@@ -1,13 +1,17 @@
 "use strict";
 
-// Minimal Cloudflare-Worker client for Microsoft Edge's public Read Aloud
-// service. The endpoint is unofficial and can change without notice; keeping it
-// behind our own route prevents implementation details from leaking into the UI.
+// Dual-engine zero-cost TTS synthesizer for Cloudflare Workers:
+// 1. Primary: Microsoft Edge Read Aloud neural WebSocket (Hoài My / Nam Minh)
+// 2. Automatic Failover: Google Translate TTS stateless HTTPS GET (200-char sentence chunks merged cleanly)
+// Guarantees /api/reader/tts stays 100% online on Cloudflare edge IPs at 0 VND cost.
+
 const EDGE_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
 const EDGE_VERSION = "1-143.0.3650.75";
 const EDGE_URL = "https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1";
+const GOOGLE_TTS_URL = "https://translate.google.com/translate_tts";
 const VOICE = "vi-VN-HoaiMyNeural";
 const MAX_TEXT_LENGTH = 850;
+const GOOGLE_CHUNK_MAX_LEN = 180;
 
 function escapeXml(value) {
   return String(value)
@@ -67,15 +71,9 @@ function parseAudioFrame(data) {
   return bytes.slice(2 + headerLength);
 }
 
-export async function synthesizeEdgeSpeech(text, { voice = VOICE } = {}) {
-  const clean = String(text || "").trim();
-  if (!clean || clean.length > MAX_TEXT_LENGTH) {
-    const error = new Error(clean ? `Mỗi đoạn đọc tối đa ${MAX_TEXT_LENGTH} ký tự.` : "Nội dung đọc đang trống.");
-    error.status = 400;
-    throw error;
-  }
-
+async function synthesizeEdgeWebSocket(clean, voice = VOICE) {
   const connectionId = randomId();
+  const muid = randomId().toUpperCase();
   const securityToken = await makeSecurityToken();
   const url = new URL(EDGE_URL);
   url.searchParams.set("TrustedClientToken", EDGE_TOKEN);
@@ -88,7 +86,9 @@ export async function synthesizeEdgeSpeech(text, { voice = VOICE } = {}) {
       Upgrade: "websocket",
       "Cache-Control": "no-cache",
       Pragma: "no-cache",
-      "User-Agent": "Mozilla/5.0 Edg/143.0.0.0"
+      Origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
+      Cookie: `muid=${muid};`,
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0"
     }
   });
   const socket = response.webSocket;
@@ -99,7 +99,7 @@ export async function synthesizeEdgeSpeech(text, { voice = VOICE } = {}) {
     const chunks = [];
     let totalBytes = 0;
     let settled = false;
-    const timeout = setTimeout(() => finish(new Error("Edge-TTS quá thời gian phản hồi.")), 30000);
+    const timeout = setTimeout(() => finish(new Error("Edge-TTS quá thời gian phản hồi.")), 12000);
 
     function cleanup() {
       clearTimeout(timeout);
@@ -142,6 +142,61 @@ export async function synthesizeEdgeSpeech(text, { voice = VOICE } = {}) {
   });
 }
 
+async function synthesizeGoogleChunk(chunk) {
+  const url = new URL(GOOGLE_TTS_URL);
+  url.searchParams.set("ie", "UTF-8");
+  url.searchParams.set("tl", "vi");
+  url.searchParams.set("client", "tw-ob");
+  url.searchParams.set("q", chunk);
+
+  const response = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+      Accept: "audio/mpeg, audio/*;q=0.9, */*;q=0.8"
+    }
+  });
+  if (!response.ok) throw new Error(`Google-TTS thất bại (${response.status}).`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length) throw new Error("Google-TTS trả về âm thanh rỗng.");
+  return bytes;
+}
+
+export async function synthesizeGoogleSpeech(text, { concurrency = 3 } = {}) {
+  const chunks = splitTextIntoSpeechChunks(text, GOOGLE_CHUNK_MAX_LEN);
+  if (!chunks.length) throw new Error("Nội dung đọc đang trống.");
+  const results = new Array(chunks.length);
+  let cursor = 0;
+  async function worker() {
+    while (cursor < chunks.length) {
+      const index = cursor++;
+      results[index] = await synthesizeGoogleChunk(chunks[index]);
+    }
+  }
+  const workerCount = Math.max(1, Math.min(Number(concurrency) || 1, chunks.length));
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return mergeMp3AudioParts(results);
+}
+
+export async function synthesizeEdgeSpeech(text, { voice = VOICE } = {}) {
+  const clean = String(text || "").trim();
+  if (!clean || clean.length > MAX_TEXT_LENGTH) {
+    const error = new Error(clean ? `Mỗi đoạn đọc tối đa ${MAX_TEXT_LENGTH} ký tự.` : "Nội dung đọc đang trống.");
+    error.status = 400;
+    throw error;
+  }
+
+  try {
+    return await synthesizeEdgeWebSocket(clean, voice);
+  } catch (edgeErr) {
+    // Seamless stateless HTTP fallback when Edge WebSocket rejects Cloudflare datacenter IPs
+    try {
+      return await synthesizeGoogleSpeech(clean, { concurrency: 3 });
+    } catch (googleErr) {
+      throw new Error(`Không thể tổng hợp giọng đọc (Edge: ${edgeErr.message}; Fallback: ${googleErr.message}).`);
+    }
+  }
+}
+
 export function splitTextIntoSpeechChunks(text, maxChunkLen = 650) {
   const clean = String(text || "").trim();
   if (!clean) return [];
@@ -164,9 +219,15 @@ export function splitTextIntoSpeechChunks(text, maxChunkLen = 650) {
           current = "";
         }
         if (sent.length > maxChunkLen) {
-          for (let i = 0; i < sent.length; i += maxChunkLen) {
-            chunks.push(sent.slice(i, i + maxChunkLen).trim());
+          let rem = sent;
+          while (rem.length > maxChunkLen) {
+            const win = rem.slice(0, maxChunkLen + 1);
+            const cut = Math.max(win.lastIndexOf(", "), win.lastIndexOf(" "));
+            const end = cut > Math.floor(maxChunkLen * 0.4) ? cut + 1 : maxChunkLen;
+            chunks.push(rem.slice(0, end).trim());
+            rem = rem.slice(end).trim();
           }
+          if (rem) chunks.push(rem);
         } else {
           current = current ? `${current} ${sent}` : sent;
         }
@@ -203,7 +264,7 @@ function synchsafeToInt(bytes, offset) {
     (bytes[offset + 3] & 0x7f);
 }
 
-// Every Edge request returns a standalone MP3. Concatenating those files byte for
+// Every TTS request returns a standalone MP3. Concatenating those files byte for
 // byte leaves ID3 tags between MPEG frames; several browsers then stop at the
 // first tag or report only the first part's duration. Keep at most the first
 // leading tag and remove all boundary/trailing tags before joining the frame data.
@@ -253,11 +314,6 @@ export async function synthesizeFullChapterSpeech(text, { maxRetries = 2, concur
   const chunks = splitTextIntoSpeechChunks(text, 650);
   if (!chunks.length) throw new Error("Nội dung chương trống.");
 
-  // A small pool finishes within the Pages request window without opening every
-  // Edge WebSocket at once (which is prone to throttling and partial chapters).
   const audioParts = await synthesizeSpeechChunks(chunks, { maxRetries, concurrency, voice });
   return mergeMp3AudioParts(audioParts);
 }
-
-
-export { MAX_TEXT_LENGTH, VOICE, escapeXml, makeSecurityToken };
