@@ -3017,7 +3017,7 @@ async function loadAdminUsers() {
 
   try {
     const data = await requestJson("/api/admin/users");
-    adminUsersData = data.users || [];
+    adminUsersData = (data.users || []).filter((u) => u && !u.isGuest && u.email && !String(u.email).includes("Chưa liên kết"));
     if (els.statTotalUsers) els.statTotalUsers.textContent = String(data.totalUsers || 0);
     if (els.statActive7Days) els.statActive7Days.textContent = String(data.active7Days || 0);
     if (els.statTotalReadChapters) els.statTotalReadChapters.textContent = Number(data.totalChaptersRead || 0).toLocaleString("vi-VN");
@@ -3076,7 +3076,6 @@ function renderAdminUsers(users) {
             <div class="user-name-group">
               <strong class="user-display-name">${escapeHtml(user.displayName)}</strong>
               <small class="user-email-text">${escapeHtml(user.email)} ${googleBadge}</small>
-              <span class="user-id-text">${escapeHtml(user.id.slice(0, 13))}...</span>
             </div>
           </div>
         </td>

@@ -1543,21 +1543,21 @@ async function handleAdminUsers({ request, env }) {
   let totalExp = 0;
 
   for (const u of authUsers) {
+    const meta = u.user_metadata || {};
+    const email = String(u.email || meta.email || "").trim();
+    if (!email || u.is_anonymous) continue;
+
     processedIds.add(u.id);
     const p = profileMap.get(u.id) || {};
-    const meta = u.user_metadata || {};
-    const email = u.email || meta.email || "";
     const fullName = meta.full_name || meta.name || "";
-    const avatarUrl = p.avatar_url || meta.avatar_url || meta.picture || "";
-    const displayName = p.display_name || fullName || (email ? email.split("@")[0] : "Đạo hữu");
-    const exp = Number(p.exp) || 0;
+    const avatarUrl = meta.avatar_url || meta.picture || p.avatar_url || "";
+    const displayName = fullName || email.split("@")[0] || "Người dùng";
     const chaptersRead = Number(p.chapters_read) || 0;
     const lastActive = u.last_sign_in_at || p.updated_at || u.created_at;
     const isRecentlyActive = lastActive && new Date(lastActive).getTime() > sevenDaysAgo;
     if (isRecentlyActive) active7DaysCount++;
 
     totalChaptersRead += chaptersRead;
-    totalExp += exp;
 
     mergedUsers.push({
       id: u.id,
@@ -1565,10 +1565,6 @@ async function handleAdminUsers({ request, env }) {
       fullName,
       displayName,
       avatarUrl,
-      school: p.school || "cultivation",
-      levelTitle: p.level_title || "Phàm Nhân",
-      badgeClass: p.badge_class || "rank-1",
-      exp,
       chaptersRead,
       bookmarkCount: bookmarkCounts[u.id] || 0,
       createdAt: u.created_at,
@@ -1578,42 +1574,11 @@ async function handleAdminUsers({ request, env }) {
     });
   }
 
-  // Also include anonymous leaderboard users who haven't logged in with Google yet
-  for (const p of profiles) {
-    if (!processedIds.has(p.id)) {
-      const exp = Number(p.exp) || 0;
-      const chaptersRead = Number(p.chapters_read) || 0;
-      const lastActive = p.updated_at;
-      const isRecentlyActive = lastActive && new Date(lastActive).getTime() > sevenDaysAgo;
-      if (isRecentlyActive) active7DaysCount++;
-
-      totalChaptersRead += chaptersRead;
-      totalExp += exp;
-
-      mergedUsers.push({
-        id: p.id,
-        email: "(Chưa liên kết Google)",
-        fullName: "",
-        displayName: p.display_name || "Ẩn danh đạo hữu",
-        avatarUrl: p.avatar_url || "",
-        school: p.school || "cultivation",
-        levelTitle: p.level_title || "Phàm Nhân",
-        badgeClass: p.badge_class || "rank-1",
-        exp,
-        chaptersRead,
-        bookmarkCount: bookmarkCounts[p.id] || 0,
-        createdAt: p.updated_at,
-        lastSignInAt: null,
-        lastActiveAt: lastActive,
-        isGuest: true
-      });
-    }
-  }
-
-  // Sort by most active / highest EXP first
+  // Sort by most recently active, then chapters read
   mergedUsers.sort((a, b) => {
-    if (b.exp !== a.exp) return b.exp - a.exp;
-    return new Date(b.lastActiveAt || 0).getTime() - new Date(a.lastActiveAt || 0).getTime();
+    const timeDiff = new Date(b.lastActiveAt || 0).getTime() - new Date(a.lastActiveAt || 0).getTime();
+    if (timeDiff !== 0) return timeDiff;
+    return (b.chaptersRead || 0) - (a.chaptersRead || 0);
   });
 
   return json({
