@@ -453,7 +453,7 @@ class TTSEngine {
     audio.onloadedmetadata = applyInitialSeek;
     audio.oncanplay = applyInitialSeek;
     audio.ontimeupdate = () => {
-      if (session !== this._session || !this.isPlaying) return;
+      if (session !== this._session || !this.isPlaying || this.isPaused) return;
       const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
       const pct = dur > 0 ? (audio.currentTime / dur) * 100 : 0;
       const index = this.getParagraphIndexFromTime(audio.currentTime);

@@ -3182,6 +3182,10 @@ function initTTSController() {
     if (els.ttsTimerLabel) {
       els.ttsTimerLabel.textContent = timerLabel || "Hẹn giờ";
     }
+    const prevSub = els.ttsPrevParBtn?.querySelector(".tts-btn-sub");
+    const nextSub = els.ttsNextParBtn?.querySelector(".tts-btn-sub");
+    if (prevSub) prevSub.textContent = activeTier === "studio" ? "-15s" : "Lùi";
+    if (nextSub) nextSub.textContent = activeTier === "studio" ? "+15s" : "Tới";
   };
 
   ttsEngine.onError = (message) => {
@@ -3321,7 +3325,7 @@ function initTTSController() {
   });
 
   els.ttsPrevParBtn?.addEventListener("click", () => {
-    if (ttsEngine.audio && Number.isFinite(ttsEngine.audio.duration) && ttsEngine.audio.duration > 0) {
+    if (ttsEngine.activeTier === "studio" && ttsEngine.audio && Number.isFinite(ttsEngine.audio.duration) && ttsEngine.audio.duration > 0) {
       ttsEngine.seekToTime(ttsEngine.audio.currentTime - 15);
     } else {
       ttsEngine.previous();
@@ -3329,7 +3333,7 @@ function initTTSController() {
   });
 
   els.ttsNextParBtn?.addEventListener("click", () => {
-    if (ttsEngine.audio && Number.isFinite(ttsEngine.audio.duration) && ttsEngine.audio.duration > 0) {
+    if (ttsEngine.activeTier === "studio" && ttsEngine.audio && Number.isFinite(ttsEngine.audio.duration) && ttsEngine.audio.duration > 0) {
       ttsEngine.seekToTime(ttsEngine.audio.currentTime + 15);
     } else {
       ttsEngine.next();
@@ -3340,10 +3344,13 @@ function initTTSController() {
     isDraggingTtsSeekBar = true;
     const pct = Number(e.target.value);
     els.ttsSeekBar.style.setProperty("--seek-percent", `${pct}%`);
-    if (ttsEngine.audio && Number.isFinite(ttsEngine.audio.duration)) {
-      const previewTime = (pct / 100) * ttsEngine.audio.duration;
-      if (els.ttsStatusText) {
+    if (els.ttsStatusText) {
+      if (ttsEngine.activeTier === "studio" && ttsEngine.audio && Number.isFinite(ttsEngine.audio.duration) && ttsEngine.audio.duration > 0) {
+        const previewTime = (pct / 100) * ttsEngine.audio.duration;
         els.ttsStatusText.textContent = `${formatTtsTime(previewTime)} / ${formatTtsTime(ttsEngine.audio.duration)}`;
+      } else if (ttsEngine.paragraphs.length > 0) {
+        const previewIdx = Math.min(ttsEngine.paragraphs.length, Math.max(1, Math.floor((pct / 100) * ttsEngine.paragraphs.length) + 1));
+        els.ttsStatusText.textContent = `Đoạn ${previewIdx} / ${ttsEngine.paragraphs.length}`;
       }
     }
   });
