@@ -2776,7 +2776,7 @@ function contentSecurityPolicy(env) {
   }
   return [
     "default-src 'self'",
-    `img-src 'self' data:${cdn ? ` ${cdn}` : ""} https://*.byteimg.com https://*.googleusercontent.com https://lh3.googleusercontent.com https://*.yuewen.com https://*.qidian.com https://*.bianhuaxs.com https://imgservices-*.image.myqcloud.com`,
+    `img-src 'self' data:${cdn ? ` ${cdn}` : ""} https://*.byteimg.com https://*.googleusercontent.com https://lh3.googleusercontent.com https://*.yuewen.com https://*.qidian.com https://*.bianhuaxs.com https://*.image.myqcloud.com`,
     "script-src 'self'",
     "style-src 'self'",
     // Google resumable upload sessions, Supabase analytics and Gemini API.

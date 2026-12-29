@@ -57,7 +57,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="preload" href="/library/covers/misty-pagoda-hero.webp" as="image" fetchpriority="high">
     <script>
       (function() {
         var APP_VER = "%APP_VER%";
@@ -766,7 +765,7 @@
               </button>
               <div class="bilingual-jump-wrap">
                 <span>Chương</span>
-                <input id="adminBilingualJumpInput" type="number" min="1" class="bilingual-jump-input" placeholder="1" title="Nhập số chương và ấn Enter để chuyển nhanh">
+                <input id="adminBilingualJumpInput" aria-label="Nhảy nhanh tới số chương" type="number" min="1" class="bilingual-jump-input" placeholder="1" title="Nhập số chương và ấn Enter để chuyển nhanh">
                 <span id="adminBilingualTotalChText">/ 1</span>
               </div>
               <div class="bilingual-chapter-select-wrap">
@@ -1213,7 +1212,7 @@
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
             <input id="adminUsersSearch" type="search" placeholder="Tìm theo tên, email hoặc ID...">
           </label>
-          <select id="adminUsersSchoolFilter" class="users-school-select" title="Lọc theo trường phái">
+          <select id="adminUsersSchoolFilter" aria-label="Lọc theo trường phái" class="users-school-select" title="Lọc theo trường phái">
             <option value="all">Tất cả trường phái</option>
             <option value="cultivation">🔮 Tu Tiên Cảnh Giới</option>
             <option value="scholarly">📜 Khoa Bảng Học Thức</option>
@@ -1322,7 +1321,7 @@
             <p class="studio-auth-desc">Tính năng tải file EPUB cá nhân và dịch tức thời từng chương bằng Gemini API dành riêng cho Quản trị viên trong lúc chờ các bộ truyện trên web được dịch tự động.</p>
             <form id="studioAuthForm" class="studio-auth-form">
               <input name="username" type="text" value="admin" autocomplete="username" hidden>
-              <input id="studioAuthPassword" name="password" type="password" placeholder="Nhập mật khẩu quản trị..." required autocomplete="current-password">
+              <input id="studioAuthPassword" aria-label="Mật khẩu quản trị" name="password" type="password" placeholder="Nhập mật khẩu quản trị..." required autocomplete="current-password">
               <button class="primary-action" type="submit">Mở quyền VIP Studio</button>
             </form>
             <p id="studioAuthError" class="studio-auth-error" hidden></p>
@@ -1367,14 +1366,14 @@
                 </div>
                 <div class="studio-search-bar">
                   <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                  <input id="studioChapterSearch" type="search" placeholder="Tìm tên / số chương..." autocomplete="off">
+                  <input id="studioChapterSearch" aria-label="Tìm tên hoặc số chương" type="search" placeholder="Tìm tên / số chương..." autocomplete="off">
                 </div>
                 <div class="studio-filter-row">
                   <label class="studio-check">
                     <input id="studioFilterUntranslated" type="checkbox">
                     <span>Chưa dịch</span>
                   </label>
-                  <select id="studioPageRange">
+                  <select id="studioPageRange" aria-label="Chọn khoảng trang chương">
                     <option value="all">Tất cả chương</option>
                   </select>
                 </div>
@@ -1653,10 +1652,10 @@
         </div>
       </div>
       <div class="tts-settings">
-        <select id="ttsVoiceSelect" class="tts-select tts-voice-select" title="Chọn giọng đọc AI">
+        <select id="ttsVoiceSelect" class="tts-select tts-voice-select" aria-label="Chọn giọng đọc" title="Chọn giọng đọc AI">
           <option value="auto" selected>Tự động (Studio → AI)</option>
         </select>
-        <select id="ttsSpeedSelect" class="tts-select" title="Tốc độ đọc">
+        <select id="ttsSpeedSelect" class="tts-select" aria-label="Tốc độ đọc" title="Tốc độ đọc">
           <option value="0.75">0.75x</option>
           <option value="1.0" selected>1.0x</option>
           <option value="1.25">1.25x</option>
@@ -1901,14 +1900,14 @@
       </div>
       <form id="commentForm" class="comment-form">
         <div class="comment-author-bar">
-          <input type="text" id="commentAuthorInput" class="comment-author-input" placeholder="Tên hiển thị" maxlength="24" value="Độc giả">
+          <input type="text" id="commentAuthorInput" class="comment-author-input" aria-label="Tên hiển thị" placeholder="Tên hiển thị" maxlength="24" value="Độc giả">
           <button type="button" id="commentRankTriggerBtn" class="comment-rank-trigger" title="Xem & đổi trường phái cảnh giới">
             <span id="commentRankIcon">🔮</span>
             <span id="commentRankText">Phàm Nhân</span>
           </button>
         </div>
         <div class="comment-input-wrap">
-          <input type="text" id="commentContentInput" class="comment-content-input" placeholder="Viết cảm nghĩ (Enter để gửi)..." maxlength="280" required>
+          <input type="text" id="commentContentInput" class="comment-content-input" aria-label="Nội dung bình luận" placeholder="Viết cảm nghĩ (Enter để gửi)..." maxlength="280" required>
           <button type="submit" id="commentSubmitBtn" class="comment-submit-btn" aria-label="Gửi bình luận">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
           </button>

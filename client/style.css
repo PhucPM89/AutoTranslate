@@ -5872,7 +5872,18 @@ body.theme-forest .document-text .tts-paragraph-highlight.tts-speaking {
 .app-toast.visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
-  pointer-events: auto;
+  pointer-events: none;
+}
+
+body.has-audio-bar .app-toast {
+  bottom: 6.5rem;
+  z-index: 10050;
+}
+
+@media (max-width: 768px) {
+  body.has-audio-bar .app-toast {
+    bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .share-button {

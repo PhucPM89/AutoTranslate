@@ -3137,6 +3137,7 @@ function initTTSController() {
       els.ttsAudioBar.hidden = !active;
       els.ttsAudioBar.classList.toggle("is-paused", isPaused);
     }
+    document.body.classList.toggle("has-audio-bar", active);
     if (els.ttsChapterTitle) {
       els.ttsChapterTitle.textContent = displayChapterTitle(state.currentIndex);
     }
@@ -3173,8 +3174,14 @@ function initTTSController() {
 
     const playIcon = els.ttsPlayPauseBtn?.querySelector(".tts-icon-play");
     const pauseIcon = els.ttsPlayPauseBtn?.querySelector(".tts-icon-pause");
-    if (playIcon) playIcon.hidden = isPlaying && !isPaused;
-    if (pauseIcon) pauseIcon.hidden = !isPlaying || isPaused;
+    const showPause = isPlaying && !isPaused;
+    // SVGElement has no .hidden IDL setter; toggleAttribute updates the DOM attribute reliably.
+    if (playIcon) playIcon.toggleAttribute("hidden", showPause);
+    if (pauseIcon) pauseIcon.toggleAttribute("hidden", !showPause);
+    if (els.ttsPlayPauseBtn) {
+      els.ttsPlayPauseBtn.setAttribute("aria-label", showPause ? "Tạm dừng" : "Tiếp tục phát");
+      els.ttsPlayPauseBtn.title = showPause ? "Tạm dừng" : "Tiếp tục phát";
+    }
 
     if (els.ttsTimerBtn) {
       els.ttsTimerBtn.classList.toggle("has-timer", hasTimer);
@@ -3193,7 +3200,7 @@ function initTTSController() {
   };
 
   ttsEngine.onNotice = (message) => {
-    if (message) showToast(message);
+    if (message) showToast(message, 3600);
   };
 
   ttsEngine.onTimerTick = (timeStr) => {
@@ -3363,18 +3370,31 @@ function initTTSController() {
 
   function populateVoiceSelect() {
     if (!els.ttsVoiceSelect) return;
-    const saved = localStorage.getItem("epubTranslator.ttsVoice") || "auto";
+    const rawSaved = localStorage.getItem("epubTranslator.ttsVoice") || "auto";
+    const saved = (rawSaved === "vi-VN-HoaiMyNeural" || rawSaved === "vi-VN-NamMinhNeural")
+      ? "cloud-ai"
+      : (rawSaved === "drive" ? "auto" : rawSaved);
     const voices = ttsEngine.getAvailableVoices();
+    const currentChapter = state.chapters?.[state.currentIndex];
+    const hasStudioNow = Boolean(getVerifiedV2AudioMeta(currentChapter));
+
     els.ttsVoiceSelect.innerHTML = "";
     voices.forEach((voice) => {
       const opt = document.createElement("option");
       opt.value = voice.voiceURI;
-      opt.textContent = voice.name;
+      if (voice.voiceURI === "vieneu-kaggle") {
+        opt.textContent = hasStudioNow ? "Nguyễn Ngọc Ngạn (Studio · Sẵn sàng)" : "Nguyễn Ngọc Ngạn (Studio · Đang thu)";
+      } else {
+        opt.textContent = voice.name;
+      }
       if (voice.voiceURI === saved) opt.selected = true;
       els.ttsVoiceSelect.appendChild(opt);
     });
+    if (!els.ttsVoiceSelect.value && voices.length) {
+      els.ttsVoiceSelect.value = voices[0].voiceURI;
+    }
     els.ttsVoiceSelect.disabled = false;
-    els.ttsVoiceSelect.title = "Chọn giọng đọc (Tự động ưu tiên Studio AI, tự chuyển AI nhanh nếu chưa thu)";
+    els.ttsVoiceSelect.title = "Chọn giọng đọc thật (Studio AI · Giọng AI chuẩn · Giọng thiết bị)";
     ttsEngine.setVoice(els.ttsVoiceSelect.value || "auto");
   }
 
@@ -3384,14 +3404,29 @@ function initTTSController() {
 
   els.ttsVoiceSelect?.addEventListener("change", (e) => {
     const val = e.target.value;
-    ttsEngine.setVoice(val);
+    const chosen = ttsEngine.setVoice(val);
     localStorage.setItem("epubTranslator.ttsVoice", val);
+    const chapter = state.chapters?.[state.currentIndex];
+    const hasStudioNow = Boolean(getVerifiedV2AudioMeta(chapter));
     const wasActive = ttsEngine.isPlaying || ttsEngine.isPaused;
     const resumeIdx = ttsEngine.currentIndex || 0;
+
     if (wasActive) {
       startTTSFromCurrent(resumeIdx);
     }
-    showToast(`Đã chuyển sang: ${ttsEngine.selectedVoice?.name || "Giọng đọc mới"}`);
+
+    if (val === "vieneu-kaggle" && !hasStudioNow) {
+      showToast("Chương này đang chờ thu giọng Nguyễn Ngọc Ngạn — tạm phát bằng Giọng AI chuẩn.", 3800);
+    } else if (val === "auto") {
+      showToast(
+        hasStudioNow
+          ? "Tự động: đang phát giọng Nguyễn Ngọc Ngạn (Studio)."
+          : "Tự động: chương chưa có Studio, đang đọc bằng Giọng AI chuẩn.",
+        3200
+      );
+    } else {
+      showToast(`Đã chuyển sang: ${chosen?.name || "Giọng đọc mới"}`, 3200);
+    }
   });
 
   els.ttsSpeedSelect?.addEventListener("change", (e) => {
@@ -5102,6 +5137,7 @@ async function openBookFromCdn(book, cover, { startAtFirstChapter = false, targe
     .then((data) => {
       if (data && data.audioChapters && cleanBookId(state.bookId) === cleanId) {
         state.audioManifest = data.audioChapters;
+        ttsEngine?.onVoicesLoaded?.();
       }
     })
     .catch(() => {});

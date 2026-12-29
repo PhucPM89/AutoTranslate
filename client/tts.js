@@ -1,50 +1,46 @@
 "use strict";
 
-// Trạm Chữ Audio Engine v2 — Zero-Failure 3-Tier Playback
+// Trạm Chữ Audio Engine v2.1 — Zero-Failure 3-Tier Playback
 // Tier 1: Pre-recorded Studio AI Audio (M4A AAC-LC 32kbps +faststart via OAuth Drive / R2 CDN)
-// Tier 2: Instant Cloud Neural TTS (Edge-TTS Hoài My / Nam Minh streaming with 2-chunk lookahead + CacheStorage)
-// Tier 3: Offline Device SpeechSynthesis (zero-cost browser native Vietnamese fallback)
+// Tier 2: Instant Cloud AI TTS (/api/reader/tts with 2-paragraph lookahead + CacheStorage)
+// Tier 3: Real Local Device Voices (window.speechSynthesis — dynamically enumerated Vietnamese voices)
 //
 // Core reliability guarantees:
 // - Single persistent HTMLAudioElement reused across chapters (preserves iOS/Android autoplay lock)
 // - Exact empirical chunk timeline interpolation (`timeline: [[charEnd, timeSec], ...]`) when present
-// - Automatic seamless failover Tier 1 -> Tier 2 -> Tier 3
+// - 100% reliable Pause/Resume across all 3 tiers (including while-loading abort & Chrome speechSynthesis workaround)
+// - Honest voice registry: zero fake duplicate voices; clear notices on fallback
 
 const TTS_ENDPOINT = "/api/reader/tts";
 const TTS_CACHE = "tram-chu-tts-v4";
-const TTS_VOICES = Object.freeze([
+const BASE_TTS_VOICES = Object.freeze([
   Object.freeze({
-    name: "Tự động (Studio AI → Đọc nhanh)",
+    name: "Tự động (Studio → AI chuẩn)",
     voiceURI: "auto",
     lang: "vi-VN",
     engine: "auto"
   }),
   Object.freeze({
-    name: "Nguyễn Ngọc Ngạn (Studio AI)",
+    name: "Nguyễn Ngọc Ngạn (Studio)",
     voiceURI: "vieneu-kaggle",
     lang: "vi-VN",
     engine: "studio"
   }),
   Object.freeze({
-    name: "Hoài My (Đọc nhanh AI)",
-    voiceURI: "vi-VN-HoaiMyNeural",
+    name: "Giọng AI chuẩn (Cloud)",
+    voiceURI: "cloud-ai",
     lang: "vi-VN",
     engine: "edge"
-  }),
-  Object.freeze({
-    name: "Nam Minh (Đọc nhanh AI)",
-    voiceURI: "vi-VN-NamMinhNeural",
-    lang: "vi-VN",
-    engine: "edge"
-  }),
-  Object.freeze({
-    name: "Giọng thiết bị (Offline)",
-    voiceURI: "device-native",
-    lang: "vi-VN",
-    engine: "device"
   })
 ]);
-const TTS_VOICE = TTS_VOICES[0];
+const DEVICE_FALLBACK_VOICE = Object.freeze({
+  name: "Giọng thiết bị (Offline)",
+  voiceURI: "device-native",
+  lang: "vi-VN",
+  engine: "device"
+});
+const TTS_VOICES = Object.freeze([...BASE_TTS_VOICES, DEVICE_FALLBACK_VOICE]);
+const TTS_VOICE = BASE_TTS_VOICES[0];
 const TTS_MAX_CONSECUTIVE_ERRORS = 3;
 const TTS_CHAPTER_CHUNK_SIZE = 650;
 const EDGE_SNIPPET_MAX_CHARS = 620;
@@ -84,24 +80,39 @@ async function mergeMp3Blobs(blobs) {
   return new Blob(parts, { type: "audio/mpeg" });
 }
 
+function normalizeLegacyVoiceURI(uri) {
+  const raw = String(uri || "").trim();
+  if (!raw || raw === "drive") return "auto";
+  if (raw === "vi-VN-HoaiMyNeural" || raw === "vi-VN-NamMinhNeural") return "cloud-ai";
+  return raw;
+}
+
+function cleanNativeVoiceName(name) {
+  return String(name || "")
+    .replace(/\s*-\s*Vietnamese\s*\(Vietnam\)/i, "")
+    .replace(/\s*\(Vietnamese\)/i, "")
+    .replace(/\s+Online\s*\(Natural\)/i, "")
+    .trim();
+}
+
 class TTSEngine {
   constructor() {
     this.synth = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
     this.voices = [...TTS_VOICES];
     this.nativeVoices = [];
-    this.selectedVoice = TTS_VOICES[0];
+    this.selectedVoice = BASE_TTS_VOICES[0];
     this.speed = 1;
     this.paragraphs = [];
     this.paragraphOffsets = [];
     this.totalChars = 0;
-    this.timeline = null; // Optional exact empirical [[charEnd, timeSec], ...] from Audio v2 pipeline
+    this.timeline = null;
     this.currentIndex = 0;
     this.isPlaying = false;
     this.isPaused = false;
     this.isLoading = false;
-    this.mode = "auto"; // "studio" | "edge" | "device" | "auto"
-    this.activeTier = "studio"; // actual running tier
-    this.activeVoiceLabel = "Studio AI";
+    this.mode = "auto"; // "auto" | "studio" | "edge" | "device"
+    this.activeTier = "studio";
+    this.activeVoiceLabel = "AI chuẩn";
     this.isFullChapter = false;
 
     this.bookId = "";
@@ -113,7 +124,6 @@ class TTSEngine {
     this._prefetchedNextUrl = "";
 
     this.currentUtterance = null;
-    // Persistent HTMLAudioElement reused across chapter transitions to preserve mobile autoplay gesture
     this._audioEl = null;
     this.audio = null;
     this.audioUrl = "";
@@ -154,6 +164,8 @@ class TTSEngine {
     const load = () => {
       try {
         this.nativeVoices = this.synth.getVoices() || [];
+        this.voices = this.getAvailableVoices();
+        this.onVoicesLoaded?.(this.voices, this.selectedVoice);
       } catch {
         this.nativeVoices = [];
       }
@@ -230,25 +242,61 @@ class TTSEngine {
   }
 
   getAvailableVoices() {
-    return [...TTS_VOICES];
+    const list = [...BASE_TTS_VOICES];
+    const seen = new Set();
+    const viNative = (this.nativeVoices || []).filter((v) => this.isVietnameseVoice(v));
+    if (viNative.length > 0) {
+      for (const nv of viNative) {
+        const uri = `device:${nv.voiceURI || nv.name}`;
+        if (seen.has(uri)) continue;
+        seen.add(uri);
+        const label = cleanNativeVoiceName(nv.name) || "Giọng thiết bị";
+        list.push({
+          name: `${label} (Thiết bị)`,
+          voiceURI: uri,
+          nativeVoiceURI: nv.voiceURI || nv.name,
+          lang: nv.lang || "vi-VN",
+          engine: "device"
+        });
+      }
+    } else {
+      list.push(DEVICE_FALLBACK_VOICE);
+    }
+    return list;
   }
 
   setVoice(voiceURI) {
-    const found = TTS_VOICES.find((v) => v.voiceURI === voiceURI) || TTS_VOICES[0];
-    this.selectedVoice = found;
-    this.mode = found.engine;
+    const normalized = normalizeLegacyVoiceURI(voiceURI);
+    const available = this.getAvailableVoices();
+    let found = available.find((v) => v.voiceURI === normalized);
+    if (!found && normalized.startsWith("device:")) {
+      // Preserve selected device voice even before async voiceschanged resolves
+      const rawName = normalized.slice("device:".length);
+      found = {
+        name: `${cleanNativeVoiceName(rawName) || "Giọng thiết bị"} (Thiết bị)`,
+        voiceURI: normalized,
+        nativeVoiceURI: rawName,
+        lang: "vi-VN",
+        engine: "device"
+      };
+    }
+    this.selectedVoice = found || BASE_TTS_VOICES[0];
+    this.mode = this.selectedVoice.engine;
     this.notifyState();
+    return this.selectedVoice;
   }
 
   getEdgeVoiceId() {
-    if (this.selectedVoice?.voiceURI === "vi-VN-NamMinhNeural") return "vi-VN-NamMinhNeural";
     return "vi-VN-HoaiMyNeural";
   }
 
   setSpeed(speed) {
     this.speed = Math.max(0.5, Math.min(2.5, Number(speed) || 1));
     if (this.audio) this.audio.playbackRate = this.speed;
-    if (this.currentUtterance) this.currentUtterance.rate = this.speed;
+    if (this.activeTier === "device" && this.isPlaying && !this.isPaused) {
+      // SpeechSynthesis rate changes only take effect on the next utterance
+      this.playSpeechSynthesis(this.currentIndex);
+    }
     this.notifyState();
   }
 
@@ -312,8 +360,6 @@ class TTSEngine {
     });
   }
 
-  // Exact piecewise-linear interpolation when empirical chunk timeline exists,
-  // otherwise proportional character offset fallback.
   getParagraphStartTime(index) {
     if (!this.audio?.duration || !this.totalChars) return 0;
     const startChars = index <= 0 ? 0 : (this.paragraphOffsets[index - 1] || 0);
@@ -365,7 +411,6 @@ class TTSEngine {
     if (pref === "device") return "device";
     if (pref === "edge") return "edge";
     if (pref === "studio") return this.prebuiltAudioUrl ? "studio" : "edge";
-    // "auto": Studio pre-recorded first if available, else instant Cloud Neural Edge-TTS
     return this.prebuiltAudioUrl ? "studio" : "edge";
   }
 
@@ -377,18 +422,23 @@ class TTSEngine {
     this._consecutiveErrors = 0;
     this.setMediaPlaybackState("playing");
 
+    const pref = this.selectedVoice?.engine || this.mode || "auto";
     const tier = this._resolveStartingTier();
     this.activeTier = tier;
+
     if (tier === "studio") {
       this.activeVoiceLabel = this.prebuiltVoiceName || "Studio AI";
       this.notifyState();
       void this.playFullChapter(this.currentIndex);
     } else if (tier === "edge") {
-      this.activeVoiceLabel = this.getEdgeVoiceId() === "vi-VN-NamMinhNeural" ? "Nam Minh AI" : "Hoài My AI";
+      this.activeVoiceLabel = "AI chuẩn";
+      if (pref === "studio" && !this.prebuiltAudioUrl) {
+        this.onNotice?.("Chương này đang chờ thu giọng Nguyễn Ngọc Ngạn — tạm phát bằng Giọng AI chuẩn.");
+      }
       this.notifyState();
       void this.speakSnippet(this.currentIndex);
     } else {
-      this.activeVoiceLabel = "Giọng thiết bị";
+      this.activeVoiceLabel = cleanNativeVoiceName(this.selectedVoice?.nativeVoiceURI || this.selectedVoice?.name) || "Thiết bị";
       this.notifyState();
       this.playSpeechSynthesis(this.currentIndex);
     }
@@ -399,7 +449,6 @@ class TTSEngine {
     if (progressPercent < 85 || !this.nextChapterAudioUrl || this._prefetchedNextUrl === this.nextChapterAudioUrl) return;
     this._prefetchedNextUrl = this.nextChapterAudioUrl;
     if (typeof fetch === "function") {
-      // Warm Edge Cache / initial range for zero-gap chapter switch
       fetch(this.nextChapterAudioUrl, { headers: { Range: "bytes=0-65535" } }).catch(() => {});
     }
   }
@@ -407,6 +456,9 @@ class TTSEngine {
   async playFullChapter(startIndex = 0) {
     const session = ++this._session;
     this.releaseAudio();
+    if (this.synth) {
+      try { this.synth.cancel(); } catch {}
+    }
     this.isLoading = true;
     this.isPaused = false;
     this.activeTier = "studio";
@@ -418,7 +470,7 @@ class TTSEngine {
 
     if (!this.prebuiltAudioUrl) {
       if (session === this._session && this.isPlaying) {
-        return this._failoverToEdge(startIndex, "Chương chưa có bản Studio, tự động chuyển sang giọng đọc AI nhanh.");
+        return this._failoverToEdge(startIndex, "Chương này chưa có bản Studio — đang phát bằng Giọng AI chuẩn.");
       }
       return;
     }
@@ -432,7 +484,7 @@ class TTSEngine {
   async playPreparedAudio(session, startIndex = 0) {
     const audio = this._ensureAudioElement();
     if (!audio) {
-      return this._failoverToEdge(startIndex, "Trình duyệt không hỗ trợ audio streaming, chuyển sang giọng đọc AI.");
+      return this._failoverToEdge(startIndex, "Trình duyệt không hỗ trợ streaming Studio — chuyển sang Giọng AI chuẩn.");
     }
     this.audio = audio;
     audio.preload = "auto";
@@ -477,8 +529,7 @@ class TTSEngine {
     };
     audio.onerror = () => {
       if (session !== this._session || !this.isPlaying) return;
-      // Seamless Tier 1 -> Tier 2 failover instead of hard-failing playback
-      void this._failoverToEdge(this.currentIndex, "Bản thu âm Studio tạm gián đoạn — tự động chuyển sang giọng AI đọc tiếp.");
+      void this._failoverToEdge(this.currentIndex, "Bản thu Studio tạm gián đoạn — tự động chuyển sang Giọng AI chuẩn.");
     };
 
     audio.src = this.audioUrl;
@@ -497,7 +548,7 @@ class TTSEngine {
           this.onNotice?.("Bấm nút Phát để tiếp tục nghe chương mới.");
           return;
         }
-        void this._failoverToEdge(this.currentIndex, "Không tải được audio Studio — đang chuyển sang giọng AI đọc ngay.");
+        void this._failoverToEdge(this.currentIndex, "Không tải được audio Studio — chuyển sang Giọng AI chuẩn.");
       }
     }
   }
@@ -506,7 +557,7 @@ class TTSEngine {
     if (!this.isPlaying) return;
     if (notice) this.onNotice?.(notice);
     this.activeTier = "edge";
-    this.activeVoiceLabel = this.getEdgeVoiceId() === "vi-VN-NamMinhNeural" ? "Nam Minh AI" : "Hoài My AI";
+    this.activeVoiceLabel = "AI chuẩn";
     this._consecutiveErrors = 0;
     return this.speakSnippet(startIndex);
   }
@@ -520,12 +571,24 @@ class TTSEngine {
     if (userNotice) this.onNotice?.(userNotice);
     this.releaseAudio();
     this.activeTier = "device";
-    this.activeVoiceLabel = "Giọng thiết bị";
+    this.activeVoiceLabel = "Thiết bị";
     this.isLoading = false;
     this.isPlaying = true;
     this.isPaused = false;
     this.playSpeechSynthesis(this.currentIndex);
     return true;
+  }
+
+  _pickNativeVoice() {
+    const voices = (this.nativeVoices && this.nativeVoices.length)
+      ? this.nativeVoices
+      : (this.synth ? (this.synth.getVoices() || []) : []);
+    const target = this.selectedVoice?.nativeVoiceURI || "";
+    if (target) {
+      const exact = voices.find((v) => v.voiceURI === target || v.name === target);
+      if (exact) return exact;
+    }
+    return voices.find((v) => this.isVietnameseVoice(v)) || null;
   }
 
   playSpeechSynthesis(index = 0) {
@@ -535,11 +598,16 @@ class TTSEngine {
     }
     if (index >= this.paragraphs.length) return this.handleChapterFinished();
     const session = ++this._session;
+    this.releaseAudio();
     try { this.synth.cancel(); } catch {}
+
+    const chosenVoice = this._pickNativeVoice();
     this.activeTier = "device";
-    this.activeVoiceLabel = "Giọng thiết bị";
+    this.activeVoiceLabel = chosenVoice ? (cleanNativeVoiceName(chosenVoice.name) || "Thiết bị") : "Thiết bị";
     this.currentIndex = index;
     this.isLoading = false;
+    this.isPlaying = true;
+    this.isPaused = false;
     this.onParagraphChange?.(index);
     this.notifyState();
 
@@ -547,10 +615,9 @@ class TTSEngine {
     if (!text) return this.playSpeechSynthesis(index + 1);
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "vi-VN";
+    utterance.lang = chosenVoice?.lang || "vi-VN";
     utterance.rate = this.speed;
-    const viVoice = (this.nativeVoices || []).find((v) => this.isVietnameseVoice(v));
-    if (viVoice) utterance.voice = viVoice;
+    if (chosenVoice) utterance.voice = chosenVoice;
 
     this.currentUtterance = utterance;
     this._utterances.add(utterance);
@@ -564,7 +631,7 @@ class TTSEngine {
     utterance.onerror = (event) => {
       this._utterances.delete(utterance);
       if (event?.error === "canceled" || event?.error === "interrupted") return;
-      if (session === this._session) {
+      if (session === this._session && !this.isPaused) {
         this.handleError(new Error("Không thể đọc bằng giọng thiết bị."));
       }
     };
@@ -582,11 +649,22 @@ class TTSEngine {
 
   pause() {
     if (!this.isPlaying || this.isPaused) return;
+    const wasLoading = this.isLoading;
     this.isPaused = true;
+    this.isLoading = false;
+    if (wasLoading) {
+      // Abort any in-flight synthesis/load so it does not resume behind the user's back
+      this._session += 1;
+    }
     if (this.activeTier === "device") {
-      try { this.synth?.pause(); } catch {}
+      // Workaround for Chrome/Windows/Android bug where speechSynthesis.pause() hangs permanently:
+      // cancel cleanly while preserving isPlaying + isPaused + currentIndex for instant resume().
+      this._session += 1;
+      try { this.synth?.cancel(); } catch {}
+      this.currentUtterance = null;
+      this._utterances.clear();
     } else {
-      this.audio?.pause();
+      try { this.audio?.pause(); } catch {}
     }
     this.setMediaPlaybackState("paused");
     this.notifyState();
@@ -599,16 +677,14 @@ class TTSEngine {
     this.notifyState();
 
     if (this.activeTier === "device") {
-      try {
-        if (this.synth?.paused) this.synth.resume();
-        else this.playSpeechSynthesis(this.currentIndex);
-      } catch {
-        this.playSpeechSynthesis(this.currentIndex);
-      }
+      this.playSpeechSynthesis(this.currentIndex);
       return;
     }
-    if (this.audio?.src) {
-      void this.audio.play().catch((error) => this.handleError(error));
+    if (this.audio && this.audio.src && !this.audio.error && this.audio.readyState >= 1) {
+      void this.audio.play().catch(() => {
+        if (this.activeTier === "studio") void this.playFullChapter(this.currentIndex);
+        else void this.speakSnippet(this.currentIndex);
+      });
     } else if (this.activeTier === "studio") {
       void this.playFullChapter(this.currentIndex);
     } else {
@@ -661,12 +737,15 @@ class TTSEngine {
       this.audio.currentTime = targetTime;
       if (this.isPaused) {
         this.isPaused = false;
+        this.setMediaPlaybackState("playing");
         void this.audio.play().catch(() => {});
       }
       this.notifyState();
       return;
     }
     if (this.isPlaying) {
+      this.isPaused = false;
+      this.setMediaPlaybackState("playing");
       if (this.activeTier === "device") this.playSpeechSynthesis(target);
       else if (this.activeTier === "edge") void this.speakSnippet(target);
       else void this.playFullChapter(target);
@@ -746,15 +825,17 @@ class TTSEngine {
 
     const session = ++this._session;
     this.releaseAudio();
+    if (this.synth) {
+      try { this.synth.cancel(); } catch {}
+    }
     this.activeTier = "edge";
-    this.activeVoiceLabel = this.getEdgeVoiceId() === "vi-VN-NamMinhNeural" ? "Nam Minh AI" : "Hoài My AI";
+    this.activeVoiceLabel = "AI chuẩn";
     this.currentIndex = index;
     this.isLoading = true;
     this.isPaused = false;
     this.onParagraphChange?.(index);
     this.notifyState();
 
-    // Start 2-paragraph lookahead prefetch immediately in parallel
     this._prefetchUpcomingSnippets(index, 2);
 
     try {
@@ -762,7 +843,7 @@ class TTSEngine {
       const blob = rawText.length > EDGE_SNIPPET_MAX_CHARS
         ? await this.getAudioBlob(rawText, { fullChapter: true, voice })
         : await this.getAudioBlob(rawText, { fullChapter: false, voice });
-      if (session !== this._session || !this.isPlaying) return;
+      if (session !== this._session || !this.isPlaying || this.isPaused) return;
       this.isLoading = false;
       this.audioUrl = URL.createObjectURL(blob);
       this._consecutiveErrors = 0;
@@ -794,7 +875,7 @@ class TTSEngine {
 
       audio.onerror = () => {
         void this.removeAudioCache(rawText, { fullChapter: rawText.length > EDGE_SNIPPET_MAX_CHARS, voice });
-        if (session === this._session) this.handleParagraphError(new Error("Không phát được đoạn audio AI."), index);
+        if (session === this._session && !this.isPaused) this.handleParagraphError(new Error("Không phát được đoạn audio AI."), index);
       };
 
       audio.src = this.audioUrl;
@@ -802,7 +883,7 @@ class TTSEngine {
       this.notifyState();
       if (!this.isPaused) await audio.play();
     } catch (error) {
-      if (session === this._session) this.handleParagraphError(error, index);
+      if (session === this._session && !this.isPaused) this.handleParagraphError(error, index);
     }
   }
 
@@ -849,7 +930,6 @@ class TTSEngine {
           .put(cacheUrl, new Response(blob, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "max-age=31536000" } }))
           .catch(() => {});
       }
-      // Cap in-memory blob cache to 24 entries to keep mobile RAM low
       if (this._memoryCache.size >= 24) {
         const oldestKey = this._memoryCache.keys().next().value;
         this._memoryCache.delete(oldestKey);
@@ -941,7 +1021,6 @@ class TTSEngine {
       void this.speakSnippet(index + 1);
       return;
     }
-    // Tier 2 -> Tier 3 automatic fallback to device SpeechSynthesis if available
     if (this.synth) {
       this.fallbackToSpeechSynthesis("Máy chủ giọng AI đang bận — tự động chuyển sang giọng đọc của thiết bị.");
       return;
@@ -1018,6 +1097,7 @@ class TTSEngine {
       mode: this.mode,
       activeTier: this.activeTier,
       activeVoiceLabel: this.activeVoiceLabel,
+      hasStudioAudio: Boolean(this.prebuiltAudioUrl),
       duration: this.activeTier === "studio" ? (this.audio?.duration || 0) : this.paragraphs.length,
       currentTime: this.activeTier === "studio" ? (this.audio?.currentTime || 0) : this.currentIndex,
       hasTimer: this.timerRemainingSeconds > 0 || this.stopAtChapterEnd,
@@ -1061,4 +1141,4 @@ function createTTS() {
   return new TTSEngine();
 }
 
-export { createTTS, TTSEngine, TTS_CACHE, TTS_VOICE, TTS_VOICES, splitLongParagraph, splitChapterForAudio, mergeMp3Blobs };
+export { createTTS, TTSEngine, TTS_CACHE, TTS_VOICE, TTS_VOICES, normalizeLegacyVoiceURI, splitLongParagraph, splitChapterForAudio, mergeMp3Blobs };

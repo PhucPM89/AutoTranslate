@@ -4,12 +4,84 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { TTSEngine, TTS_VOICE, TTS_VOICES, splitLongParagraph, splitChapterForAudio, mergeMp3Blobs } = require("./tts.js");
 
-test("TTSEngine: exposes 3-tier voice options with auto default", () => {
+test("TTSEngine: exposes honest non-duplicate voice options and enumerates real Vietnamese device voices", () => {
   const tts = new TTSEngine();
   assert.equal(TTS_VOICE.voiceURI, "auto");
   const uris = tts.getAvailableVoices().map((voice) => voice.voiceURI);
-  assert.deepEqual(uris, ["auto", "vieneu-kaggle", "vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural", "device-native"]);
-  assert.equal(TTS_VOICES.length, 5);
+  assert.deepEqual(uris, ["auto", "vieneu-kaggle", "cloud-ai", "device-native"]);
+  assert.equal(TTS_VOICES.length, 4);
+
+  // When browser exposes real Vietnamese voices, each becomes a distinct selectable option
+  tts.nativeVoices = [
+    { name: "Microsoft An - Vietnamese (Vietnam)", lang: "vi-VN", voiceURI: "Microsoft An - Vietnamese (Vietnam)" },
+    { name: "English Voice", lang: "en-US", voiceURI: "en-us" }
+  ];
+  const dynamicUris = tts.getAvailableVoices().map((voice) => voice.voiceURI);
+  assert.deepEqual(dynamicUris, ["auto", "vieneu-kaggle", "cloud-ai", "device:Microsoft An - Vietnamese (Vietnam)"]);
+
+  // Legacy saved voice IDs map cleanly without breaking returning users
+  assert.equal(tts.setVoice("vi-VN-HoaiMyNeural").voiceURI, "cloud-ai");
+  assert.equal(tts.setVoice("drive").voiceURI, "auto");
+});
+
+test("TTSEngine: pause() while loading aborts pending auto-play and resume() cleanly restarts", async () => {
+  const originalFetch = global.fetch;
+  const originalCaches = global.caches;
+  global.caches = undefined;
+  let resolveFetch;
+  let fetchCount = 0;
+  global.fetch = () => {
+    fetchCount += 1;
+    return new Promise((resolve) => {
+      resolveFetch = () => resolve(new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "audio/mpeg" } }));
+    });
+  };
+  try {
+    const tts = new TTSEngine();
+    tts.loadChapter({ text: "Đoạn kiểm thử tạm dừng khi đang tải.", audioUrl: "" });
+    tts.play(0);
+    assert.equal(tts.isLoading, true);
+    tts.pause();
+    assert.equal(tts.isPaused, true);
+    assert.equal(tts.isLoading, false);
+    if (resolveFetch) resolveFetch();
+    await new Promise((r) => setTimeout(r, 15));
+    // Must stay paused even after the old in-flight fetch resolved
+    assert.equal(tts.isPaused, true);
+    tts.resume();
+    assert.equal(tts.isPaused, false);
+    tts.stop();
+  } finally {
+    global.fetch = originalFetch;
+    global.caches = originalCaches;
+  }
+});
+
+test("TTSEngine: studio voice selection emits clear fallback notice when chapter has no Studio audio yet", async () => {
+  const originalFetch = global.fetch;
+  const originalCaches = global.caches;
+  global.caches = undefined;
+  let resolveFetch;
+  const fetchCalled = new Promise((resolve) => { resolveFetch = resolve; });
+  global.fetch = async () => {
+    resolveFetch();
+    return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+  };
+  try {
+    const tts = new TTSEngine();
+    let notice = "";
+    tts.onNotice = (m) => { notice = m; };
+    tts.setVoice("vieneu-kaggle");
+    tts.loadChapter({ text: "Nội dung chương.", audioUrl: "" });
+    tts.play(0);
+    assert.match(notice, /Nguyễn Ngọc Ngạn/);
+    assert.equal(tts.activeTier, "edge");
+    await fetchCalled;
+    tts.stop();
+  } finally {
+    global.fetch = originalFetch;
+    global.caches = originalCaches;
+  }
 });
 
 test("TTSEngine: text segmentation and paragraph loading", () => {
