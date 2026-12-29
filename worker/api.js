@@ -33,7 +33,7 @@ import {
 } from "../server/crawler-store.js";
 import { createR2BindingStorage } from "./r2-storage.js";
 import { createDriveStorage } from "../server/storage/drive-storage-driver.js";
-import { readDriveFile } from "../functions/_drive.js";
+import { readDriveFile, fetchDriveMediaByFileId } from "../functions/_drive.js";
 import { handleAdminAudio } from "../server/audio/admin-router.js";
 import { synthesizeEdgeSpeech, synthesizeFullChapterSpeech } from "../server/edge-tts.js";
 
@@ -68,6 +68,7 @@ const ROUTES = {
   "/api/reader/term-feedback": handleTermFeedback,
   "/api/reader/tts": handleReaderTts,
   "/api/reader/audio": handleReaderAudioStream,
+  "/api/reader/audio-manifest": handleReaderAudioManifest,
   "/api/admin/keys": handleAdminKeys,
   "/api/admin/session": handleSession,
   "/api/admin/login": handleLogin,
@@ -129,12 +130,15 @@ async function handleReaderTts({ request, env }) {
   const body = await readJson(request);
   const text = String(body?.text || "").trim();
   const fullChapter = Boolean(body?.fullChapter);
+  const requestedVoice = String(body?.voice || "").trim();
+  const allowedVoices = new Set(["vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural"]);
+  const voice = allowedVoices.has(requestedVoice) ? requestedVoice : "vi-VN-HoaiMyNeural";
 
   let audio;
   if (fullChapter || text.length > 700) {
-    audio = await synthesizeFullChapterSpeech(text);
+    audio = await synthesizeFullChapterSpeech(text, { voice });
   } else {
-    audio = await synthesizeEdgeSpeech(text);
+    audio = await synthesizeEdgeSpeech(text, { voice });
   }
 
   return new Response(audio, {
@@ -142,56 +146,184 @@ async function handleReaderTts({ request, env }) {
     headers: {
       "Content-Type": "audio/mpeg",
       "Cache-Control": "private, no-transform, max-age=86400",
-      "X-TTS-Voice": "vi-VN-HoaiMyNeural"
+      "X-TTS-Voice": voice
     }
   });
 }
 
-// ---- reader audio stream proxy (Google Drive MP3) -------------------------
-async function handleReaderAudioStream({ request }) {
+// ---- reader audio stream proxy (OAuth Drive API v3 + strict validation) ----
+function extractDriveFileId(fileIdParam, rawUrl) {
+  const direct = String(fileIdParam || "").trim();
+  if (/^[A-Za-z0-9_-]{10,120}$/.test(direct)) return direct;
+  const candidate = String(rawUrl || "").trim();
+  const idMatch =
+    candidate.match(/[?&]id=([A-Za-z0-9_-]{10,120})/) ||
+    candidate.match(/\/file\/d\/([A-Za-z0-9_-]{10,120})/) ||
+    candidate.match(/\/files\/([A-Za-z0-9_-]{10,120})/);
+  return idMatch ? idMatch[1] : "";
+}
+
+function resolveAudioContentType(upstreamType, fmtParam) {
+  const cleanUpstream = String(upstreamType || "").split(";", 1)[0].trim().toLowerCase();
+  if (cleanUpstream.startsWith("audio/")) {
+    return cleanUpstream === "audio/x-m4a" ? "audio/mp4" : cleanUpstream;
+  }
+  const fmt = String(fmtParam || "").toLowerCase();
+  if (fmt === "m4a" || fmt === "mp4" || fmt === "aac") return "audio/mp4";
+  if (fmt === "ogg" || fmt === "opus") return "audio/ogg";
+  if (fmt === "webm") return "audio/webm";
+  return "audio/mpeg";
+}
+
+async function handleReaderAudioStream({ request, env }) {
   if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed("GET, HEAD");
   const url = new URL(request.url);
-  const fileId = url.searchParams.get("fileId") || "";
+  const fileId = extractDriveFileId(url.searchParams.get("fileId"), url.searchParams.get("url"));
   const rawUrl = url.searchParams.get("url") || "";
-  const range = request.headers.get("range");
+  const fmt = url.searchParams.get("fmt") || "";
+  const range = request.headers.get("range") || "";
 
-  let driveUrl = "";
-  if (fileId && /^[A-Za-z0-9_-]{10,100}$/.test(fileId)) {
-    driveUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
-  } else if (rawUrl && /^https:\/\/(drive\.google\.com|drive\.usercontent\.google\.com)/.test(rawUrl)) {
-    driveUrl = rawUrl;
-  } else {
+  if (!fileId && !(rawUrl && /^https:\/\/(drive\.google\.com|drive\.usercontent\.google\.com)/.test(rawUrl))) {
     return json({ error: "Tham số audio không hợp lệ." }, 400);
   }
 
-  try {
-    const driveRes = await fetch(driveUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-        ...(range ? { Range: range } : {})
-      }
-    });
+  const edgeCache = typeof caches !== "undefined" && caches?.default ? caches.default : null;
+  const cacheUrl = fileId
+    ? `${url.origin}/api/reader/audio?fileId=${encodeURIComponent(fileId)}${fmt ? `&fmt=${encodeURIComponent(fmt)}` : ""}`
+    : request.url;
+  const cacheKey = new Request(cacheUrl, { method: "GET" });
+  if (edgeCache && request.method === "GET" && !range) {
+    const cached = await edgeCache.match(cacheKey).catch(() => null);
+    if (cached) return cached;
+  }
 
+  try {
+    let driveRes;
+    const hasOAuth = Boolean(env?.GOOGLE_DRIVE_CLIENT_ID && env?.GOOGLE_DRIVE_CLIENT_SECRET && env?.GOOGLE_DRIVE_REFRESH_TOKEN);
+    if (fileId && hasOAuth) {
+      driveRes = await fetchDriveMediaByFileId(env, fileId, { range, method: request.method });
+    } else {
+      const driveUrl = fileId
+        ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`
+        : rawUrl;
+      driveRes = await fetch(driveUrl, {
+        method: request.method,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          ...(range ? { Range: range } : {})
+        }
+      });
+    }
+
+    if (driveRes.status === 404) {
+      return json({ error: "Bản thu âm không còn tồn tại trên máy chủ lưu trữ." }, 404);
+    }
+    if (driveRes.status === 429) {
+      return json({ error: "Máy chủ audio đang quá tải tạm thời, vui lòng thử lại sau." }, 503);
+    }
+    if (driveRes.status === 416) {
+      return new Response(null, { status: 416, headers: { "Accept-Ranges": "bytes", "Access-Control-Allow-Origin": "*" } });
+    }
+    if (!driveRes.ok && driveRes.status !== 206) {
+      return json({ error: `Không thể tải audio từ Google Drive (HTTP ${driveRes.status}).` }, 502);
+    }
+
+    const upstreamType = String(driveRes.headers.get("content-type") || "").toLowerCase();
+    if (upstreamType.includes("text/html") || upstreamType.includes("application/json") || upstreamType.includes("text/xml")) {
+      return json({ error: "Google Drive trả về phản hồi không phải tệp âm thanh." }, 502);
+    }
+
+    const contentType = resolveAudioContentType(upstreamType, fmt);
     const headers = new Headers();
-    headers.set("Content-Type", "audio/mpeg");
+    headers.set("Content-Type", contentType);
     headers.set("Access-Control-Allow-Origin", "*");
+    headers.set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Type");
     headers.set("Accept-Ranges", "bytes");
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    if (fileId) headers.set("ETag", `"drive-${fileId}"`);
 
-    if (driveRes.headers.get("content-range")) {
-      headers.set("Content-Range", driveRes.headers.get("content-range"));
-    }
-    if (driveRes.headers.get("content-length")) {
-      headers.set("Content-Length", driveRes.headers.get("content-length"));
-    }
+    const contentRange = driveRes.headers.get("content-range");
+    if (contentRange) headers.set("Content-Range", contentRange);
+    const contentLength = driveRes.headers.get("content-length");
+    if (contentLength) headers.set("Content-Length", contentLength);
 
-    return new Response(driveRes.body, {
-      status: driveRes.status === 206 ? 206 : 200,
-      headers
-    });
+    const status = driveRes.status === 206 ? 206 : 200;
+    const response = new Response(request.method === "HEAD" ? null : driveRes.body, { status, headers });
+
+    if (edgeCache && request.method === "GET" && status === 200 && !range) {
+      const lengthNum = Number(contentLength || 0);
+      if (!lengthNum || lengthNum <= 12 * 1024 * 1024) {
+        edgeCache.put(cacheKey, response.clone()).catch(() => {});
+      }
+    }
+    return response;
   } catch (err) {
     return json({ error: "Không thể phát audio từ Google Drive: " + err.message }, 502);
   }
+}
+
+// ---- public audio manifest v2 (short TTL, avoids 7-day stale chapter JSON) -
+async function handleReaderAudioManifest({ request, env, url }) {
+  if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed("GET, HEAD");
+  const bookId = String(url.searchParams.get("bookId") || "").trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(bookId)) {
+    throw fail(400, "bookId không hợp lệ.");
+  }
+
+  const key = `audio-jobs/manifests/${bookId}.json`;
+  let rawBytes = null;
+  if (env?.GOOGLE_DRIVE_REFRESH_TOKEN) {
+    const stored = await readDriveFile(env, key).catch(() => null);
+    rawBytes = stored?.body || null;
+  }
+  const bucket = env?.NOVEL_STORAGE || env?.R2_READER;
+  if (!rawBytes && bucket) {
+    const reader = createR2BindingStorage(bucket);
+    rawBytes = await reader.get(key).catch(() => null);
+  }
+
+  let audioChapters = {};
+  let updatedAt = null;
+  if (rawBytes) {
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(rawBytes));
+      updatedAt = parsed.updatedAt || null;
+      const isV2Manifest = Number(parsed.schemaVersion || 0) >= 2;
+      const entries = parsed.audioChapters && typeof parsed.audioChapters === "object" ? parsed.audioChapters : {};
+      for (const [chNum, meta] of Object.entries(entries)) {
+        if (!meta || !meta.ready) continue;
+        const isV2Entry = isV2Manifest || Number(meta.audioVersion || 0) >= 2 || meta.format === "m4a";
+        if (!isV2Entry) continue;
+        if (!meta.fileId && !meta.url) continue;
+        audioChapters[chNum] = {
+          ready: true,
+          audioVersion: 2,
+          format: meta.format || "m4a",
+          tier: meta.tier || "studio-ngan",
+          voiceName: meta.voiceName || "Nguyễn Ngọc Ngạn",
+          fileId: meta.fileId || "",
+          url: meta.url || "",
+          durationSeconds: Number(meta.durationSeconds || 0),
+          bytes: Number(meta.bytes || 0),
+          timeline: Array.isArray(meta.timeline) ? meta.timeline : undefined
+        };
+      }
+    } catch {}
+  }
+
+  return new Response(
+    request.method === "HEAD"
+      ? null
+      : JSON.stringify({ schemaVersion: 2, bookId, updatedAt, count: Object.keys(audioChapters).length, audioChapters }),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+        "Access-Control-Allow-Origin": "*"
+      }
+    }
+  );
 }
 
 // ---- public catalog --------------------------------------------------------

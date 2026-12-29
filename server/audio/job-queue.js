@@ -140,12 +140,18 @@ async function getAudioBookStatus(bookId, storage) {
 async function updateAudioManifest(bookId, chapterNumber, audioMeta, storage) {
   if (!bookId || !chapterNumber) return;
   const manifest = await readJson(storage, manifestKey(bookId), {
+    schemaVersion: 2,
     bookId,
     audioChapters: {},
     updatedAt: new Date().toISOString()
   });
+  manifest.schemaVersion = 2;
   if (!manifest.audioChapters) manifest.audioChapters = {};
-  manifest.audioChapters[chapterNumber] = { ...audioMeta, updatedAt: new Date().toISOString() };
+  manifest.audioChapters[chapterNumber] = {
+    audioVersion: 2,
+    ...audioMeta,
+    updatedAt: new Date().toISOString()
+  };
   manifest.updatedAt = new Date().toISOString();
   await storage.put(manifestKey(bookId), Buffer.from(JSON.stringify(manifest, null, 2)), { contentType: "application/json" }).catch(() => {});
 }

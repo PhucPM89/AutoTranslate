@@ -42,8 +42,12 @@ function speechConfigMessage() {
     '{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}\r\n';
 }
 
-function ssmlMessage(requestId, text) {
-  const voiceName = "Microsoft Server Speech Text to Speech Voice (vi-VN, HoaiMyNeural)";
+function ssmlMessage(requestId, text, voice = VOICE) {
+  const voiceMap = {
+    "vi-VN-HoaiMyNeural": "Microsoft Server Speech Text to Speech Voice (vi-VN, HoaiMyNeural)",
+    "vi-VN-NamMinhNeural": "Microsoft Server Speech Text to Speech Voice (vi-VN, NamMinhNeural)"
+  };
+  const voiceName = voiceMap[voice] || voiceMap[VOICE];
   const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='vi-VN'><voice name='${voiceName}'><prosody pitch='+0Hz' rate='-4%' volume='+0%'>${escapeXml(text)}</prosody></voice></speak>`;
   return `X-RequestId:${requestId}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${timestamp()}Z\r\nPath:ssml\r\n\r\n${ssml}`;
 }
@@ -63,7 +67,7 @@ function parseAudioFrame(data) {
   return bytes.slice(2 + headerLength);
 }
 
-export async function synthesizeEdgeSpeech(text) {
+export async function synthesizeEdgeSpeech(text, { voice = VOICE } = {}) {
   const clean = String(text || "").trim();
   if (!clean || clean.length > MAX_TEXT_LENGTH) {
     const error = new Error(clean ? `Mỗi đoạn đọc tối đa ${MAX_TEXT_LENGTH} ký tự.` : "Nội dung đọc đang trống.");
@@ -134,7 +138,7 @@ export async function synthesizeEdgeSpeech(text) {
     socket.addEventListener("error", onError);
     socket.accept();
     socket.send(speechConfigMessage());
-    socket.send(ssmlMessage(requestId, clean));
+    socket.send(ssmlMessage(requestId, clean, voice));
   });
 }
 
@@ -176,11 +180,11 @@ export function splitTextIntoSpeechChunks(text, maxChunkLen = 650) {
   return chunks.filter(Boolean);
 }
 
-async function synthesizeChunkWithRetry(chunk, index, totalChunks, maxRetries = 2) {
+async function synthesizeChunkWithRetry(chunk, index, totalChunks, maxRetries = 2, voice = VOICE) {
   let lastErr = null;
   for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
     try {
-      const audio = await synthesizeEdgeSpeech(chunk);
+      const audio = await synthesizeEdgeSpeech(chunk, { voice });
       if (audio && audio.length) return audio;
     } catch (err) {
       lastErr = err;
@@ -231,13 +235,13 @@ export function mergeMp3AudioParts(parts) {
   return output;
 }
 
-export async function synthesizeSpeechChunks(chunks, { maxRetries = 2, concurrency = 3 } = {}) {
+export async function synthesizeSpeechChunks(chunks, { maxRetries = 2, concurrency = 3, voice = VOICE } = {}) {
   const results = new Array(chunks.length);
   let cursor = 0;
   async function worker() {
     while (cursor < chunks.length) {
       const index = cursor++;
-      results[index] = await synthesizeChunkWithRetry(chunks[index], index, chunks.length, maxRetries);
+      results[index] = await synthesizeChunkWithRetry(chunks[index], index, chunks.length, maxRetries, voice);
     }
   }
   const workerCount = Math.max(1, Math.min(Number(concurrency) || 1, chunks.length));
@@ -245,13 +249,13 @@ export async function synthesizeSpeechChunks(chunks, { maxRetries = 2, concurren
   return results;
 }
 
-export async function synthesizeFullChapterSpeech(text, { maxRetries = 2, concurrency = 3 } = {}) {
+export async function synthesizeFullChapterSpeech(text, { maxRetries = 2, concurrency = 3, voice = VOICE } = {}) {
   const chunks = splitTextIntoSpeechChunks(text, 650);
   if (!chunks.length) throw new Error("Nội dung chương trống.");
 
   // A small pool finishes within the Pages request window without opening every
   // Edge WebSocket at once (which is prone to throttling and partial chapters).
-  const audioParts = await synthesizeSpeechChunks(chunks, { maxRetries, concurrency });
+  const audioParts = await synthesizeSpeechChunks(chunks, { maxRetries, concurrency, voice });
   return mergeMp3AudioParts(audioParts);
 }
 

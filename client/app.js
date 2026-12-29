@@ -310,6 +310,7 @@ const els = {
   zenExitBtn: document.getElementById("zenExitBtn"),
   ttsAudioBar: document.getElementById("ttsAudioBar"),
   ttsChapterTitle: document.getElementById("ttsChapterTitle"),
+  ttsEngineBadge: document.getElementById("ttsEngineBadge"),
   ttsStatusText: document.getElementById("ttsStatusText"),
   ttsSeekBar: document.getElementById("ttsSeekBar"),
   ttsPrevParBtn: document.getElementById("ttsPrevParBtn"),
@@ -3115,25 +3116,32 @@ function initTTSController() {
   let isDraggingTtsSeekBar = false;
 
   ttsEngine.onTimeUpdate = ({ currentTime, duration, progressPercent, currentIndex, totalParagraphs }) => {
-    if (!isDraggingTtsSeekBar && els.ttsSeekBar && duration > 0) {
-      const pct = (currentTime / duration) * 100;
+    if (!isDraggingTtsSeekBar && els.ttsSeekBar) {
+      const pct = Number.isFinite(progressPercent) ? progressPercent : (duration > 0 ? (currentTime / duration) * 100 : 0);
       els.ttsSeekBar.value = pct;
       els.ttsSeekBar.style.setProperty("--seek-percent", `${pct}%`);
     }
-    if (els.ttsStatusText && duration > 0 && !ttsEngine.isLoading) {
-      els.ttsStatusText.textContent = `${formatTtsTime(currentTime)} / ${formatTtsTime(duration)}`;
+    if (els.ttsStatusText && !ttsEngine.isLoading) {
+      if (ttsEngine.activeTier === "studio" && duration > 0) {
+        els.ttsStatusText.textContent = `${formatTtsTime(currentTime)} / ${formatTtsTime(duration)}`;
+      } else if (totalParagraphs > 0) {
+        els.ttsStatusText.textContent = `Đoạn ${Math.min(totalParagraphs, currentIndex + 1)} / ${totalParagraphs}`;
+      }
     }
   };
 
-  ttsEngine.onStateChange = ({ isPlaying, isPaused, isLoading, hasTimer, timerLabel, currentIndex, totalParagraphs, mode, duration, currentTime }) => {
+  ttsEngine.onStateChange = ({ isPlaying, isPaused, isLoading, hasTimer, timerLabel, currentIndex, totalParagraphs, activeTier, activeVoiceLabel, duration, currentTime }) => {
     const active = isPlaying || isPaused || isLoading;
-    
+
     if (els.ttsAudioBar) {
       els.ttsAudioBar.hidden = !active;
       els.ttsAudioBar.classList.toggle("is-paused", isPaused);
     }
     if (els.ttsChapterTitle) {
       els.ttsChapterTitle.textContent = displayChapterTitle(state.currentIndex);
+    }
+    if (els.ttsEngineBadge) {
+      els.ttsEngineBadge.textContent = activeVoiceLabel || (activeTier === "studio" ? "Studio AI" : activeTier === "device" ? "Thiết bị" : "Đọc nhanh AI");
     }
     if (els.ttsToggleBtn) {
       els.ttsToggleBtn.classList.toggle("is-active", active);
@@ -3142,12 +3150,17 @@ function initTTSController() {
       els.ttsToggleLabel.textContent = isPlaying ? (isPaused ? "Đang dừng" : (isLoading ? "Đang tải" : "Đang đọc")) : "Audio";
     }
     if (els.ttsStatusText) {
+      const isStudio = activeTier === "studio";
       if (isPaused) {
-        els.ttsStatusText.textContent = duration > 0 ? `${formatTtsTime(currentTime)} / ${formatTtsTime(duration)} (Tạm dừng)` : "Tạm dừng";
+        els.ttsStatusText.textContent = isStudio && duration > 0
+          ? `${formatTtsTime(currentTime)} / ${formatTtsTime(duration)} (Tạm dừng)`
+          : `Đoạn ${Math.min(totalParagraphs || 1, currentIndex + 1)}/${totalParagraphs || 1} (Tạm dừng)`;
       } else if (isLoading) {
-        els.ttsStatusText.textContent = "Đang tải audio từ Drive...";
-      } else if (duration > 0) {
+        els.ttsStatusText.textContent = isStudio ? "Đang tải audio Studio..." : "Đang tổng hợp giọng AI...";
+      } else if (isStudio && duration > 0) {
         els.ttsStatusText.textContent = `${formatTtsTime(currentTime)} / ${formatTtsTime(duration)}`;
+      } else if (totalParagraphs > 0) {
+        els.ttsStatusText.textContent = `Đoạn ${Math.min(totalParagraphs, currentIndex + 1)} / ${totalParagraphs}`;
       } else {
         els.ttsStatusText.textContent = "Đang phát...";
       }
@@ -3172,30 +3185,53 @@ function initTTSController() {
   };
 
   ttsEngine.onError = (message) => {
-    showToast(message || "Không thể phát bản ghi audio từ Google Drive.");
+    showToast(message || "Không thể phát audio.");
+  };
+
+  ttsEngine.onNotice = (message) => {
+    if (message) showToast(message);
   };
 
   ttsEngine.onTimerTick = (timeStr) => {
     if (els.ttsTimerLabel) els.ttsTimerLabel.textContent = timeStr || "Hẹn giờ";
   };
 
+  function getVerifiedV2AudioMeta(chapter) {
+    if (!chapter) return null;
+    const chNum = String(chapter.chapterNumber || "");
+    const manifestEntry = state.audioManifest && chNum ? state.audioManifest[chNum] : null;
+    if (manifestEntry && manifestEntry.ready && (manifestEntry.fileId || manifestEntry.url)) {
+      return manifestEntry;
+    }
+    const localAudio = chapter.audio;
+    if (localAudio && typeof localAudio === "object") {
+      // Strictly accept v2 audio (or M4A) so wiped legacy v1 MP3 links in cached chapter JSON never trigger 404
+      const isV2 = Number(localAudio.audioVersion || 0) >= 2 || localAudio.format === "m4a";
+      if (isV2 && (localAudio.fileId || localAudio.url)) return localAudio;
+    }
+    return null;
+  }
+
   function resolveChapterAudioUrl(audioMeta) {
     if (!audioMeta) return "";
+    const fmt = typeof audioMeta === "object" && audioMeta.format ? String(audioMeta.format).toLowerCase() : "";
+    const fmtQuery = fmt ? `&fmt=${encodeURIComponent(fmt)}` : "";
     if (typeof audioMeta === "string") {
       const idParam = audioMeta.match(/[?&]id=([A-Za-z0-9_-]+)/);
-      if (idParam) return `/api/reader/audio?fileId=${encodeURIComponent(idParam[1])}`;
+      if (idParam) return `/api/reader/audio?fileId=${encodeURIComponent(idParam[1])}${fmtQuery}`;
       const fileD = audioMeta.match(/\/file\/d\/([A-Za-z0-9_-]+)/);
-      if (fileD) return `/api/reader/audio?fileId=${encodeURIComponent(fileD[1])}`;
+      if (fileD) return `/api/reader/audio?fileId=${encodeURIComponent(fileD[1])}${fmtQuery}`;
       const openId = audioMeta.match(/\/open\?id=([A-Za-z0-9_-]+)/);
-      if (openId) return `/api/reader/audio?fileId=${encodeURIComponent(openId[1])}`;
+      if (openId) return `/api/reader/audio?fileId=${encodeURIComponent(openId[1])}${fmtQuery}`;
       if (audioMeta.startsWith("/api/reader/audio")) return audioMeta;
       if (/drive\.google\.com|drive\.usercontent\.google\.com/.test(audioMeta)) {
-        return `/api/reader/audio?url=${encodeURIComponent(audioMeta)}`;
+        return `/api/reader/audio?url=${encodeURIComponent(audioMeta)}${fmtQuery}`;
       }
       return audioMeta;
     }
     if (typeof audioMeta === "object") {
-      if (audioMeta.fileId) return `/api/reader/audio?fileId=${encodeURIComponent(audioMeta.fileId)}`;
+      if (audioMeta.cdnUrl) return audioMeta.cdnUrl;
+      if (audioMeta.fileId) return `/api/reader/audio?fileId=${encodeURIComponent(audioMeta.fileId)}${fmtQuery}`;
       if (audioMeta.url) return resolveChapterAudioUrl(audioMeta.url);
     }
     return "";
@@ -3204,32 +3240,21 @@ function initTTSController() {
   ttsEngine.onFinished = async () => {
     if (state.currentIndex < state.chapters.length - 1) {
       const nextIdx = state.currentIndex + 1;
-      showToast("Chuyển sang chương tiếp theo...");
+      showToast("Đang chuyển sang chương tiếp theo...");
       await goToChapter(nextIdx);
-      const nextChapter = state.chapters[state.currentIndex];
-      const nextAudio = resolveChapterAudioUrl(nextChapter?.audio || nextChapter?.audioUrl);
-      if (!nextAudio) {
-        ttsEngine.stop();
-        showToast("Chương này chưa có bản thu âm audio từ Google Drive.");
-        return;
-      }
-      setTimeout(() => {
-        startTTSFromCurrent();
-      }, 500);
+      startTTSFromCurrent();
     } else {
       ttsEngine.stop();
       showToast("Đã đọc hết bộ truyện.");
     }
   };
 
-  function startTTSFromCurrent() {
+  function startTTSFromCurrent(startIndex = 0) {
     const chapter = state.chapters[state.currentIndex];
-    const resolvedAudio = resolveChapterAudioUrl(chapter?.audio || chapter?.audioUrl);
-    if (!resolvedAudio) {
-      showToast("Chương này chưa có bản thu âm audio từ Google Drive.");
-      ttsEngine.stop();
-      return;
-    }
+    const audioMeta = getVerifiedV2AudioMeta(chapter);
+    const resolvedAudio = resolveChapterAudioUrl(audioMeta);
+    const nextChapter = state.chapters[state.currentIndex + 1];
+    const nextAudioUrl = resolveChapterAudioUrl(getVerifiedV2AudioMeta(nextChapter));
 
     const text = normalizeReaderText(state.translations[state.currentIndex] || (chapter && chapter.text ? chapter.text : ""));
     if (!text || isChineseText(text) || els.translationText.classList.contains("empty") || text.includes("Chưa có bản dịch") || text.includes("Đang tải")) {
@@ -3238,19 +3263,22 @@ function initTTSController() {
     }
 
     const rawParagraphs = splitReaderParagraphs(text);
-    els.translationText.innerHTML = "";
-    rawParagraphs.forEach((pText, i) => {
-      const pEl = document.createElement("p");
-      pEl.className = "tts-paragraph-highlight";
-      pEl.dataset.parIndex = String(i);
-      pEl.textContent = pText;
-      pEl.addEventListener("click", () => {
-        if (ttsEngine.isPlaying || ttsEngine.isPaused) {
-          ttsEngine.seekToParagraph(i);
-        }
+    const existingNodes = els.translationText.querySelectorAll("p.tts-paragraph-highlight");
+    if (existingNodes.length !== rawParagraphs.length) {
+      els.translationText.innerHTML = "";
+      rawParagraphs.forEach((pText, i) => {
+        const pEl = document.createElement("p");
+        pEl.className = "tts-paragraph-highlight";
+        pEl.dataset.parIndex = String(i);
+        pEl.textContent = pText;
+        pEl.addEventListener("click", () => {
+          if (ttsEngine.isPlaying || ttsEngine.isPaused) {
+            ttsEngine.seekToParagraph(i);
+          }
+        });
+        els.translationText.appendChild(pEl);
       });
-      els.translationText.appendChild(pEl);
-    });
+    }
 
     const coverUrl = state.cover ? (state.cover.startsWith("http") ? state.cover : (state.cover.startsWith("/") ? `${window.location.origin}${state.cover}` : `${CDN_BASE}/${state.cover}`)) : "";
     ttsEngine.updateMediaSession({
@@ -3267,10 +3295,14 @@ function initTTSController() {
       bookId,
       chapterNumber,
       text,
+      paragraphs: rawParagraphs,
       title: displayChapterTitle(state.currentIndex),
-      audioUrl: resolvedAudio
+      audioUrl: resolvedAudio,
+      voiceName: audioMeta?.voiceName || "",
+      timeline: audioMeta?.timeline || null,
+      nextAudioUrl
     });
-    ttsEngine.play(0);
+    ttsEngine.play(startIndex);
   }
 
   els.ttsToggleBtn?.addEventListener("click", () => {
@@ -3324,14 +3356,19 @@ function initTTSController() {
 
   function populateVoiceSelect() {
     if (!els.ttsVoiceSelect) return;
+    const saved = localStorage.getItem("epubTranslator.ttsVoice") || "auto";
+    const voices = ttsEngine.getAvailableVoices();
     els.ttsVoiceSelect.innerHTML = "";
-    const opt = document.createElement("option");
-    opt.value = "drive";
-    opt.textContent = "🎙️ Drive Audio";
-    opt.selected = true;
-    els.ttsVoiceSelect.appendChild(opt);
-    els.ttsVoiceSelect.disabled = true;
-    els.ttsVoiceSelect.title = "Bản thu âm trực tiếp từ Google Drive";
+    voices.forEach((voice) => {
+      const opt = document.createElement("option");
+      opt.value = voice.voiceURI;
+      opt.textContent = voice.name;
+      if (voice.voiceURI === saved) opt.selected = true;
+      els.ttsVoiceSelect.appendChild(opt);
+    });
+    els.ttsVoiceSelect.disabled = false;
+    els.ttsVoiceSelect.title = "Chọn giọng đọc (Tự động ưu tiên Studio AI, tự chuyển AI nhanh nếu chưa thu)";
+    ttsEngine.setVoice(els.ttsVoiceSelect.value || "auto");
   }
 
   ttsEngine.onVoicesLoaded = () => {
@@ -3339,9 +3376,15 @@ function initTTSController() {
   };
 
   els.ttsVoiceSelect?.addEventListener("change", (e) => {
-    ttsEngine.setVoice(e.target.value);
-    localStorage.setItem("epubTranslator.ttsVoice", e.target.value);
-    showToast("Đã đổi giọng đọc");
+    const val = e.target.value;
+    ttsEngine.setVoice(val);
+    localStorage.setItem("epubTranslator.ttsVoice", val);
+    const wasActive = ttsEngine.isPlaying || ttsEngine.isPaused;
+    const resumeIdx = ttsEngine.currentIndex || 0;
+    if (wasActive) {
+      startTTSFromCurrent(resumeIdx);
+    }
+    showToast(`Đã chuyển sang: ${ttsEngine.selectedVoice?.name || "Giọng đọc mới"}`);
   });
 
   els.ttsSpeedSelect?.addEventListener("change", (e) => {
@@ -5046,6 +5089,15 @@ async function openBookFromCdn(book, cover, { startAtFirstChapter = false, targe
   state.title = (typeof book === "object" ? book.title : "") || index.title || "Truyện";
   state.cover = coverImageUrl(cover || index.cover) || fallbackCoverForBook(typeof book === "object" ? book : { id: cleanId, title: state.title });
   state.translations = {};
+  state.audioManifest = {};
+  void fetch(`/api/reader/audio-manifest?bookId=${encodeURIComponent(cleanId)}`, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data && data.audioChapters && cleanBookId(state.bookId) === cleanId) {
+        state.audioManifest = data.audioChapters;
+      }
+    })
+    .catch(() => {});
   // Only titles live in memory. Bodies are fetched per chapter, so a
   // 4,000-chapter novel costs the same as a short one to open.
   state.chapters = index.chapters.map((entry) => ({

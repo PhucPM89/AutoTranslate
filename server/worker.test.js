@@ -885,3 +885,128 @@ test("admin gemini translate rejects an unsupported model before contacting Gemi
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /không được EPUB Studio hỗ trợ/);
 });
+
+
+test("reader audio stream uses OAuth Drive API v3, preserves Range 206 and audio/mp4, and rejects HTML error pages", async () => {
+  const originalFetch = global.fetch;
+  let tokenCalls = 0;
+  let lastDriveUrl = "";
+  let lastDriveAuth = "";
+  let lastDriveRange = "";
+  let mode = "m4a-206";
+
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes("oauth2.googleapis.com/token")) {
+      tokenCalls += 1;
+      return new Response(JSON.stringify({ access_token: "oauth-token-v2", expires_in: 3600 }), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      });
+    }
+    if (target.includes("googleapis.com/drive/v3/files/")) {
+      lastDriveUrl = target;
+      lastDriveAuth = options.headers?.Authorization || "";
+      lastDriveRange = options.headers?.Range || "";
+      if (mode === "html-virus") {
+        return new Response("<html><body>Google Drive virus scan warning</body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" }
+        });
+      }
+      if (mode === "missing-404") {
+        return new Response("not found", { status: 404 });
+      }
+      return new Response(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), {
+        status: 206,
+        headers: {
+          "content-type": "audio/mp4",
+          "content-range": "bytes 0-7/1024",
+          "content-length": "8"
+        }
+      });
+    }
+    return originalFetch(url, options);
+  };
+
+  const oauthEnv = env({
+    GOOGLE_DRIVE_CLIENT_ID: "cid-audio-test",
+    GOOGLE_DRIVE_CLIENT_SECRET: "csec-audio-test",
+    GOOGLE_DRIVE_REFRESH_TOKEN: "rtok-audio-test-unique-12345"
+  });
+
+  try {
+    // 1. Verified 206 Partial Content M4A stream via OAuth Drive API v3
+    const req206 = new Request("https://tram-chu.online/api/reader/audio?fileId=AbCdEfGhIj12345&fmt=m4a", {
+      method: "GET",
+      headers: { Range: "bytes=0-7" }
+    });
+    const res206 = await loadWorker().fetch(req206, oauthEnv);
+    assert.equal(res206.status, 206);
+    assert.equal(res206.headers.get("content-type"), "audio/mp4");
+    assert.equal(res206.headers.get("content-range"), "bytes 0-7/1024");
+    assert.equal(res206.headers.get("accept-ranges"), "bytes");
+    assert.match(lastDriveUrl, /googleapis\.com\/drive\/v3\/files\/AbCdEfGhIj12345\?alt=media/);
+    assert.equal(lastDriveAuth, "Bearer oauth-token-v2");
+    assert.equal(lastDriveRange, "bytes=0-7");
+
+    // 2. Second request reuses cached in-isolate OAuth token (no second OAuth POST)
+    mode = "html-virus";
+    const resHtml = await call("/api/reader/audio?fileId=AbCdEfGhIj12345&fmt=m4a", {}, oauthEnv);
+    assert.equal(resHtml.status, 502, "HTML error page must NEVER be served as 200 audio");
+    assert.equal(tokenCalls, 1, "OAuth token should be cached in-isolate across requests");
+
+    // 3. 404 propagates cleanly as 404 JSON
+    mode = "missing-404";
+    const res404 = await call("/api/reader/audio?fileId=AbCdEfGhIj12345&fmt=m4a", {}, oauthEnv);
+    assert.equal(res404.status, 404);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("reader audio-manifest returns only verified v2 entries with short cache TTL", async () => {
+  const storage = bucket({
+    "audio-jobs/manifests/book-v2.json": JSON.stringify({
+      schemaVersion: 2,
+      bookId: "book-v2",
+      updatedAt: "2026-12-30T00:00:00Z",
+      audioChapters: {
+        "1": {
+          ready: true,
+          audioVersion: 2,
+          format: "m4a",
+          tier: "studio-ngan",
+          voiceName: "Nguyễn Ngọc Ngạn",
+          fileId: "fileIdChapter0001",
+          durationSeconds: 420.5,
+          bytes: 1700000,
+          timeline: [[600, 35.2], [1200, 72.8]]
+        },
+        "2": {
+          ready: false
+        }
+      }
+    }),
+    "audio-jobs/manifests/book-legacy.json": JSON.stringify({
+      bookId: "book-legacy",
+      audioChapters: {
+        "1": { ready: true, fileId: "oldMp3FileId" }
+      }
+    })
+  });
+
+  const v2Res = await call("/api/reader/audio-manifest?bookId=book-v2", {}, env({ NOVEL_STORAGE: storage }));
+  assert.equal(v2Res.status, 200);
+  assert.match(v2Res.headers.get("cache-control"), /max-age=60/);
+  const v2Data = await v2Res.json();
+  assert.equal(v2Data.schemaVersion, 2);
+  assert.equal(v2Data.count, 1);
+  assert.equal(v2Data.audioChapters["1"].format, "m4a");
+  assert.deepEqual(v2Data.audioChapters["1"].timeline, [[600, 35.2], [1200, 72.8]]);
+
+  const legacyRes = await call("/api/reader/audio-manifest?bookId=book-legacy", {}, env({ NOVEL_STORAGE: storage }));
+  assert.equal(legacyRes.status, 200);
+  const legacyData = await legacyRes.json();
+  assert.equal(legacyData.count, 0, "Legacy v1 manifest entries must be filtered out");
+});

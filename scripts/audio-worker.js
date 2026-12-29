@@ -29,12 +29,16 @@ async function inspectAudio(filePath, text) {
   const format = JSON.parse(stdout).format || {};
   const durationSeconds = Number(format.duration || 0);
   const bytes = Number(format.size || 0);
-  const charsPerSecond = String(text).replace(/\s+/g, "").length / durationSeconds;
-  if (durationSeconds < 5 || bytes < 10_000 || charsPerSecond < 5 || charsPerSecond > 35) throw new Error(`Audio không đạt QA (duration=${durationSeconds.toFixed(1)}s, bytes=${bytes}, chars/s=${charsPerSecond.toFixed(1)}).`);
+  const charCount = String(text).replace(/\s+/g, "").length;
+  const charsPerSecond = durationSeconds > 0 ? charCount / durationSeconds : 0;
+  // Minimum 3KB for very short chapters in AAC 32kbps; disallow empty or runaway artifacts
+  if (durationSeconds < 1.5 || bytes < 3_000 || charsPerSecond < 3 || charsPerSecond > 40) {
+    throw new Error(`Audio không đạt QA (duration=${durationSeconds.toFixed(1)}s, bytes=${bytes}, chars/s=${charsPerSecond.toFixed(1)}).`);
+  }
   return { durationSeconds, bytes, charsPerSecond };
 }
 
-async function validatePublicAudio(url, expectedBytes) {
+async function validatePublicAudio(url) {
   try {
     const response = await fetch(url, { headers: { Range: "bytes=0-1023" }, redirect: "follow" });
     if (response.status === 206 || response.status === 200) {
@@ -50,20 +54,26 @@ async function processJob(job, storage) {
   await updateAudioJob(job.id, { status: "running", attempts: Number(job.attempts || 0) + 1, error: null }, storage);
   const isForce = job.mode === "force_all";
   const startAt = Math.max(1, Number(job.startChapter || 1));
+  const synthEngine = String(process.env.AUDIO_SYNTH_ENGINE || "studio").toLowerCase();
+  const isEdgeFast = synthEngine === "edge" || synthEngine === "edge-fast";
 
-  // Tải trước manifest để bỏ qua trong 1ms các chương đã có audio mà không cần ghi spam Drive
+  // Preload v2 manifest once into memory to skip completed chapters in <1ms without spamming Drive API
   const rawManifest = await storage.get(`audio-jobs/manifests/${job.bookId}.json`).catch(() => null);
   const cachedManifest = rawManifest ? JSON.parse(rawManifest.toString("utf8")) : null;
   const readyChapters = new Set();
   if (!isForce && cachedManifest && cachedManifest.audioChapters && typeof cachedManifest.audioChapters === "object") {
+    const isV2Manifest = Number(cachedManifest.schemaVersion || 0) >= 2;
     for (const [chStr, info] of Object.entries(cachedManifest.audioChapters)) {
-      if (info && (info.ready || info.fileId || info.url)) {
+      const isV2Entry = isV2Manifest || Number(info?.audioVersion || 0) >= 2 || info?.format === "m4a";
+      if (info && info.ready && isV2Entry && (info.fileId || info.url)) {
+        // If running studio GPU, allow upgrading edge-fast chapters later if requested
+        if (!isEdgeFast && info.tier === "edge-fast" && process.env.UPGRADE_EDGE_TO_STUDIO === "1") continue;
         readyChapters.add(Number(chStr));
       }
     }
   }
   if (readyChapters.size > 0) {
-    console.log(`[AUDIO-WORKER] Bỏ qua ${readyChapters.size} chương đã hoàn thiện có sẵn trong Manifest.`);
+    console.log(`[AUDIO-WORKER] Bỏ qua ${readyChapters.size} chương v2 đã hoàn thiện có sẵn trong Manifest.`);
   }
 
   for (let chapterNumber = startAt; chapterNumber <= job.totalChapters; chapterNumber += 1) {
@@ -83,38 +93,55 @@ async function processJob(job, storage) {
       await updateAudioJob(job.id, {
         status: chapterNumber > 1 ? "completed" : "waiting",
         stageMessage: chapterNumber > 1
-          ? `Đã tạo audio đến chương ${chapterNumber - 1}. Các chương tiếp theo chưa có bản dịch tiếng Việt.`
+          ? `Đã tạo audio v2 đến chương ${chapterNumber - 1}. Các chương tiếp theo chưa có bản dịch tiếng Việt.`
           : `Chưa thể tạo audio: chương ${chapterNumber} chưa có bản dịch tiếng Việt.`
       }, storage);
       return;
     }
     const sourceSha256 = crypto.createHash("sha256").update(text).digest("hex");
 
-    // 1. Kiểm tra nếu trong Storage đã có audio hợp lệ
-    if (!isForce && chapter.audio?.status === "ready" && chapter.audio.url) {
-      await updateAudioManifest(job.bookId, chapterNumber, { ready: true, url: chapter.audio.url, fileId: chapter.audio.fileId }, storage);
+    // 1. Only trust v2 chapter audio (M4A / audioVersion >= 2); ignore wiped legacy v1 metadata
+    if (!isForce && chapter.audio?.status === "ready" && Number(chapter.audio?.audioVersion || 0) >= 2 && chapter.audio.fileId) {
+      await updateAudioManifest(job.bookId, chapterNumber, {
+        ready: true,
+        audioVersion: 2,
+        format: chapter.audio.format || "m4a",
+        tier: chapter.audio.tier || "studio-ngan",
+        voiceName: chapter.audio.voiceName || "Nguyễn Ngọc Ngạn",
+        url: chapter.audio.url,
+        fileId: chapter.audio.fileId,
+        durationSeconds: chapter.audio.durationSeconds || 0,
+        bytes: chapter.audio.bytes || 0,
+        timeline: chapter.audio.timeline
+      }, storage);
       await updateAudioJob(job.id, {
         completedChapters: Math.max(Number(job.completedChapters || 0), chapterNumber),
         currentChapter: chapterNumber,
         progress: Math.round(chapterNumber / job.totalChapters * 100),
-        stageMessage: `Chương ${chapterNumber} đã có sẵn audio hợp lệ.`
+        stageMessage: `Chương ${chapterNumber} đã có sẵn audio v2 hợp lệ.`
       }, storage);
       continue;
     }
 
-    // 2. Kiểm tra nếu file audio đã tồn tại trên Google Drive
+    // 2. Check if v2 M4A file already exists on Google Drive
     if (!isForce) {
       try {
         const driveAudio = await findChapterAudioOnDrive({
           bookId: job.bookId,
           chapterNumber,
           bookName: job.bookTitle,
-          sourceSha256
+          sourceSha256,
+          format: "m4a"
         });
         if (driveAudio && driveAudio.url) {
           chapter.audio = {
             status: "ready",
-            provider: "google-drive",
+            audioVersion: 2,
+            format: "m4a",
+            mimeType: "audio/mp4",
+            tier: driveAudio.file.appProperties?.tier || "studio-ngan",
+            provider: "google-drive-v2",
+            voiceName: driveAudio.file.appProperties?.tier === "edge-fast" ? "Hoài My (AI)" : "Nguyễn Ngọc Ngạn",
             url: driveAudio.url,
             fileId: driveAudio.file.id,
             sourceSha256: driveAudio.file.appProperties?.sourceSha256 || sourceSha256,
@@ -123,13 +150,23 @@ async function processJob(job, storage) {
             verifiedAt: new Date().toISOString()
           };
           await storage.put(key, Buffer.from(JSON.stringify(chapter, null, 2)), { contentType: "application/json; charset=utf-8" });
-          await updateAudioManifest(job.bookId, chapterNumber, { ready: true, url: driveAudio.url, fileId: driveAudio.file.id }, storage);
+          await updateAudioManifest(job.bookId, chapterNumber, {
+            ready: true,
+            audioVersion: 2,
+            format: "m4a",
+            tier: chapter.audio.tier,
+            voiceName: chapter.audio.voiceName,
+            url: driveAudio.url,
+            fileId: driveAudio.file.id,
+            durationSeconds: chapter.audio.durationSeconds,
+            bytes: chapter.audio.bytes
+          }, storage);
           await updateAudioJob(job.id, {
             completedChapters: Math.max(Number(job.completedChapters || 0), chapterNumber),
             currentChapter: chapterNumber,
             consecutiveFailures: 0,
             progress: Math.round(chapterNumber / job.totalChapters * 100),
-            stageMessage: `Chương ${chapterNumber} đã có trên Google Drive, liên kết thành công.`
+            stageMessage: `Chương ${chapterNumber} đã có M4A v2 trên Drive, liên kết thành công.`
           }, storage);
           continue;
         }
@@ -138,44 +175,84 @@ async function processJob(job, storage) {
       }
     }
 
-    // 3. Tiến hành tổng hợp audio với giọng đọc Nguyễn Ngọc Ngạn
+    // 3. Synthesize Audio v2 (M4A AAC-LC 32kbps + loudnorm + faststart + exact timeline)
     const voiceConfig = resolveGenreVoice(job.genre || "", job.bookTitle || "");
     const voiceSignature = crypto.createHash("sha256").update(JSON.stringify({
-      engine: voiceConfig.engine,
-      genreKey: voiceConfig.genreKey,
-      rate: voiceConfig.rate,
-      pitch: voiceConfig.pitch
+      engine: synthEngine,
+      genreKey: voiceConfig.genreKey
     })).digest("hex").slice(0, 8);
-    const workDir = path.resolve("scratch", "audio-cache", `${job.bookId}-chapter-${chapterNumber}-${sourceSha256.slice(0, 16)}-${voiceSignature}`);
+    const workDir = path.resolve("scratch", "audio-cache", `${job.bookId}-ch-${chapterNumber}-${sourceSha256.slice(0, 12)}-${voiceSignature}`);
     fs.mkdirSync(workDir, { recursive: true });
-    const output = path.join(workDir, `${job.bookId}-chapter-${String(chapterNumber).padStart(4, "0")}.mp3`);
-    
-    console.log(`[AUDIO-WORKER] Bộ truyện "${job.bookTitle}" (Thể loại: ${voiceConfig.genreName}) => Sử dụng giọng: [${voiceConfig.voiceName}]`);
+    const output = path.join(workDir, `${job.bookId}-chapter-${String(chapterNumber).padStart(4, "0")}.m4a`);
 
-    await updateAudioJob(job.id, { currentChapter: chapterNumber, stageMessage: `Đang tạo audio chương ${chapterNumber}/${job.totalChapters} [Giọng: ${voiceConfig.voiceName}]...` }, storage);
+    console.log(`[AUDIO-WORKER] "${job.bookTitle}" Chương ${chapterNumber}/${job.totalChapters} [Engine: ${synthEngine}]`);
+    await updateAudioJob(job.id, { currentChapter: chapterNumber, stageMessage: `Đang tạo audio v2 chương ${chapterNumber}/${job.totalChapters} [${isEdgeFast ? "Edge-TTS CPU" : voiceConfig.voiceName}]...` }, storage);
+
     const generated = await generate(text, output, workDir, {
       voiceConfig,
+      engine: synthEngine,
       onProgress: async ({ completed, total }) => {
-        const chapterBase = (chapterNumber - 1) / job.totalChapters;
-        const within = completed / total / job.totalChapters;
-        await updateAudioJob(job.id, { progress: Math.min(99, Math.round((chapterBase + within) * 100)), stageMessage: `Chương ${chapterNumber} [${voiceConfig.voiceName}]: đoạn ${completed}/${total}` }, storage);
+        if (completed === 1 || completed === total || completed % 5 === 0) {
+          const chapterBase = (chapterNumber - 1) / job.totalChapters;
+          const within = completed / total / job.totalChapters;
+          await updateAudioJob(job.id, {
+            progress: Math.min(99, Math.round((chapterBase + within) * 100)),
+            stageMessage: `Chương ${chapterNumber} [${generatedLabel(isEdgeFast, voiceConfig)}]: đoạn ${completed}/${total}`
+          }, storage).catch(() => {});
+        }
       }
     });
     const qa = await inspectAudio(output, text);
-    const stored = await storeChapterAudio({ bookId: job.bookId, bookName: job.bookTitle, chapterNumber, sourceSha256, durationSeconds: qa.durationSeconds, filePath: output });
+    const stored = await storeChapterAudio({
+      bookId: job.bookId,
+      bookName: job.bookTitle,
+      chapterNumber,
+      sourceSha256,
+      durationSeconds: qa.durationSeconds,
+      tier: generated.tier,
+      pipeline: isEdgeFast ? "edge-tts-m4a-v2" : "vieneu-m4a-v2",
+      forceOverwrite: isForce,
+      filePath: output
+    });
     const url = publicDownloadUrl(stored.file.id);
-    await validatePublicAudio(url, qa.bytes);
-    const providerName = voiceConfig?.engine || "nguyen-ngoc-ngan-ai";
-    chapter.audio = { status: "ready", provider: providerName, url, fileId: stored.file.id, sourceSha256, durationSeconds: qa.durationSeconds, bytes: qa.bytes, verifiedAt: new Date().toISOString() };
+    await validatePublicAudio(url);
+
+    chapter.audio = {
+      status: "ready",
+      audioVersion: 2,
+      format: "m4a",
+      mimeType: "audio/mp4",
+      tier: generated.tier,
+      provider: isEdgeFast ? "edge-tts-v2" : "nguyen-ngoc-ngan-ai-v2",
+      voiceName: generated.voiceName,
+      url,
+      fileId: stored.file.id,
+      sourceSha256,
+      durationSeconds: qa.durationSeconds,
+      bytes: qa.bytes,
+      timeline: generated.timeline,
+      verifiedAt: new Date().toISOString()
+    };
     await storage.put(key, Buffer.from(JSON.stringify(chapter, null, 2)), { contentType: "application/json; charset=utf-8" });
-    await updateAudioManifest(job.bookId, chapterNumber, { ready: true, url, fileId: stored.file.id, durationSeconds: qa.durationSeconds }, storage);
+    await updateAudioManifest(job.bookId, chapterNumber, {
+      ready: true,
+      audioVersion: 2,
+      format: "m4a",
+      tier: generated.tier,
+      voiceName: generated.voiceName,
+      url,
+      fileId: stored.file.id,
+      durationSeconds: qa.durationSeconds,
+      bytes: qa.bytes,
+      timeline: generated.timeline
+    }, storage);
     fs.rmSync(workDir, { recursive: true, force: true });
     await updateAudioJob(job.id, {
       completedChapters: Math.max(Number(job.completedChapters || 0), chapterNumber),
       currentChapter: chapterNumber,
       consecutiveFailures: 0,
       progress: Math.round(chapterNumber / job.totalChapters * 100),
-      stageMessage: `Đã kiểm định và công bố chương ${chapterNumber}/${job.totalChapters}.`
+      stageMessage: `Đã kiểm định & công bố M4A v2 chương ${chapterNumber}/${job.totalChapters} (${(qa.bytes / 1024).toFixed(0)} KB).`
     }, storage);
   }
 
@@ -186,14 +263,18 @@ async function processJob(job, storage) {
       progress: 100,
       completedChapters: job.totalChapters,
       currentChapter: job.totalChapters,
-      stageMessage: "Đã tạo và kiểm định toàn bộ audio.",
+      stageMessage: "Đã tạo và kiểm định toàn bộ audio v2 (M4A +faststart).",
       finishedAt: new Date().toISOString()
     }, storage);
   }
 }
 
+function generatedLabel(isEdgeFast, voiceConfig) {
+  return isEdgeFast ? "Edge-TTS AI" : (voiceConfig?.voiceName || "Nguyễn Ngọc Ngạn");
+}
+
 async function runOnce(storage = createStorage()) {
-  console.log(`[AUDIO-WORKER] Kiểm tra hàng đợi audio (Driver: ${storage.driver}, Folder: ${storage.folderId || "N/A"})...`);
+  console.log(`[AUDIO-WORKER] Kiểm tra hàng đợi audio v2 (Driver: ${storage.driver}, Engine: ${process.env.AUDIO_SYNTH_ENGINE || "studio"})...`);
   let job = null;
   try {
     job = await nextAudioJob(storage);
@@ -205,7 +286,7 @@ async function runOnce(storage = createStorage()) {
     console.log("[AUDIO-WORKER] Không có audio job nào đang chờ xử lý.");
     return false;
   }
-  console.log(`[AUDIO-WORKER] Bắt đầu xử lý job ${job.id} cho sách "${job.bookTitle}" (Chương hiện tại: ${job.completedChapters}/${job.totalChapters})...`);
+  console.log(`[AUDIO-WORKER] Bắt đầu xử lý job ${job.id} cho sách "${job.bookTitle}" (${job.completedChapters}/${job.totalChapters})...`);
   try {
     await processJob(job, storage);
   } catch (error) {

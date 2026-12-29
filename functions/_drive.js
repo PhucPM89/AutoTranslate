@@ -10,7 +10,17 @@ export function escapeDriveQuery(value) {
   return String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
-export async function getAccessToken(env) {
+// In-isolate OAuth access token cache: avoids hammering oauth2.googleapis.com on
+// every chapter/audio request and eliminates ~250ms per Range chunk.
+const tokenCache = new Map();
+const tokenInFlight = new Map();
+
+export function clearDriveTokenCache() {
+  tokenCache.clear();
+  tokenInFlight.clear();
+}
+
+export async function getAccessToken(env, { forceRefresh = false } = {}) {
   const clientId = env.GOOGLE_DRIVE_CLIENT_ID;
   const clientSecret = env.GOOGLE_DRIVE_CLIENT_SECRET;
   const refreshToken = env.GOOGLE_DRIVE_REFRESH_TOKEN;
@@ -19,22 +29,59 @@ export async function getAccessToken(env) {
     throw new Error("Missing Google Drive credentials in environment.");
   }
 
-  const response = await fetch(TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: "refresh_token"
-    })
-  });
-
-  const data = await response.json();
-  if (!response.ok || !data.access_token) {
-    throw new Error(`Google OAuth error: ${data.error || response.status}`);
+  const cacheKey = `${clientId}:${refreshToken.slice(-12)}`;
+  const now = Date.now();
+  if (!forceRefresh) {
+    const cached = tokenCache.get(cacheKey);
+    if (cached && now < cached.expiresAt - 60_000) {
+      return cached.token;
+    }
+    const pending = tokenInFlight.get(cacheKey);
+    if (pending) return pending;
   }
-  return data.access_token;
+
+  const promise = (async () => {
+    const response = await fetch(TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token"
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.access_token) {
+      throw new Error(`Google OAuth error: ${data.error || response.status}`);
+    }
+    const expiresInMs = Math.max(120, Number(data.expires_in) || 3600) * 1000;
+    tokenCache.set(cacheKey, { token: data.access_token, expiresAt: Date.now() + expiresInMs });
+    return data.access_token;
+  })();
+
+  tokenInFlight.set(cacheKey, promise);
+  try {
+    return await promise;
+  } finally {
+    tokenInFlight.delete(cacheKey);
+  }
+}
+
+export async function fetchDriveMediaByFileId(env, fileId, { range = "", method = "GET" } = {}) {
+  const mediaUrl = `${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}?alt=media`;
+  const run = async (forceRefresh) => {
+    const token = await getAccessToken(env, { forceRefresh });
+    const headers = { Authorization: `Bearer ${token}` };
+    if (range) headers.Range = range;
+    return fetch(mediaUrl, { method: method === "HEAD" ? "HEAD" : "GET", headers });
+  };
+  let response = await run(false);
+  if (response.status === 401) {
+    response = await run(true);
+  }
+  return response;
 }
 
 // Files in Drive are addressed by their immutable storage key, never by their
@@ -98,6 +145,9 @@ export async function serveDriveFile(context, key, defaultContentType = "applica
       if (contentRes.ok) {
         let contentType = file.mimeType || defaultContentType;
         if (key.endsWith(".json")) contentType = "application/json; charset=utf-8";
+        else if (key.endsWith(".m4a")) contentType = "audio/mp4";
+        else if (key.endsWith(".mp3")) contentType = "audio/mpeg";
+        else if (key.endsWith(".ogg") || key.endsWith(".opus")) contentType = "audio/ogg";
         else if (key.endsWith(".webp")) contentType = "image/webp";
         else if (key.endsWith(".jpg") || key.endsWith(".jpeg")) contentType = "image/jpeg";
         else if (key.endsWith(".png")) contentType = "image/png";

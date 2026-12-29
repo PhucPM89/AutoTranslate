@@ -2,12 +2,14 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { TTSEngine, TTS_VOICE, splitLongParagraph, splitChapterForAudio, mergeMp3Blobs } = require("./tts.js");
+const { TTSEngine, TTS_VOICE, TTS_VOICES, splitLongParagraph, splitChapterForAudio, mergeMp3Blobs } = require("./tts.js");
 
-test("TTSEngine: exposes only the shared Kaggle VieNeu voice", () => {
+test("TTSEngine: exposes 3-tier voice options with auto default", () => {
   const tts = new TTSEngine();
-  assert.equal(TTS_VOICE.voiceURI, "vieneu-kaggle");
-  assert.deepEqual(tts.getAvailableVoices().map((voice) => voice.voiceURI), ["vieneu-kaggle"]);
+  assert.equal(TTS_VOICE.voiceURI, "auto");
+  const uris = tts.getAvailableVoices().map((voice) => voice.voiceURI);
+  assert.deepEqual(uris, ["auto", "vieneu-kaggle", "vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural", "device-native"]);
+  assert.equal(TTS_VOICES.length, 5);
 });
 
 test("TTSEngine: text segmentation and paragraph loading", () => {
@@ -27,10 +29,10 @@ test("TTSEngine: speed adjustment bounds", () => {
   tts.setSpeed(1.25);
   assert.equal(tts.speed, 1.25);
 
-  tts.setSpeed(0.1); // should clamp to 0.5
+  tts.setSpeed(0.1);
   assert.equal(tts.speed, 0.5);
 
-  tts.setSpeed(5.0); // should clamp to 2.5
+  tts.setSpeed(5.0);
   assert.equal(tts.speed, 2.5);
 });
 
@@ -44,11 +46,11 @@ test("TTSEngine: sleep timer countdown and chapter end mode", () => {
   assert.equal(tts.timerRemainingSeconds, 15 * 60);
   assert.equal(timerLabel, "15:00");
 
-  tts.setSleepTimer(-1); // Stop at chapter end
+  tts.setSleepTimer(-1);
   assert.equal(tts.stopAtChapterEnd, true);
   assert.equal(timerLabel, "Hết chương");
 
-  tts.setSleepTimer(0); // Turn off
+  tts.setSleepTimer(0);
   assert.equal(tts.stopAtChapterEnd, false);
   assert.equal(tts.timerRemainingSeconds, 0);
   assert.equal(timerLabel, "");
@@ -182,7 +184,7 @@ test("TTSEngine: retries transient audio failures before giving up", async () =>
   }
 });
 
-test("TTSEngine: loadChapter configures offsets and calculates paragraph timestamps correctly", () => {
+test("TTSEngine: loadChapter configures offsets and calculates paragraph timestamps accurately", () => {
   const tts = new TTSEngine();
   const sample = "Đoạn 1.\n\nĐoạn 2 dài hơn nhiều.\n\nĐoạn 3 kết.";
   tts.loadChapter({
@@ -199,7 +201,6 @@ test("TTSEngine: loadChapter configures offsets and calculates paragraph timesta
   assert.ok(tts.totalChars > 0);
   assert.equal(tts.paragraphOffsets.length, 3);
 
-  // Mock audio object with duration
   tts.audio = { duration: 100, currentTime: 0 };
   const p0Start = tts.getParagraphStartTime(0);
   const p1Start = tts.getParagraphStartTime(1);
@@ -209,40 +210,72 @@ test("TTSEngine: loadChapter configures offsets and calculates paragraph timesta
   assert.ok(p1Start > 0 && p1Start < p2Start);
   assert.ok(p2Start < 100);
 
-  // Test reverse mapping from currentTime to paragraph index
   assert.equal(tts.getParagraphIndexFromTime(0), 0);
   assert.equal(tts.getParagraphIndexFromTime(p1Start + 1), 1);
   assert.equal(tts.getParagraphIndexFromTime(99), 2);
 });
 
-test("TTSEngine: halts and reports error on audio failure without falling back to device speechSynthesis", () => {
+test("TTSEngine: exact empirical chunk timeline overrides uniform char ratio", () => {
   const tts = new TTSEngine();
+  const p0 = "Đoạn mở đầu ngắn."; // 17 chars
+  const p1 = "Đoạn giữa rất chậm và giàu cảm xúc."; // 35 chars -> total 52
+  const p2 = "Đoạn kết nhanh."; // 15 chars -> total 67
+  tts.loadChapter({
+    text: `${p0}\n\n${p1}\n\n${p2}`,
+    timeline: [
+      [17, 5.0],
+      [52, 45.0],
+      [67, 50.0]
+    ]
+  });
+  tts.audio = { duration: 50, currentTime: 0 };
+  assert.equal(tts.getParagraphStartTime(0), 0);
+  assert.equal(tts.getParagraphStartTime(1), 5.0);
+  assert.equal(tts.getParagraphStartTime(2), 45.0);
+  assert.equal(tts.getParagraphIndexFromTime(4.5), 0);
+  assert.equal(tts.getParagraphIndexFromTime(25.0), 1);
+  assert.equal(tts.getParagraphIndexFromTime(47.0), 2);
+});
+
+test("TTSEngine: play() seamlessly enters instant Edge-TTS tier when chapter has no Studio audio", async () => {
+  const originalFetch = global.fetch;
+  const originalCaches = global.caches;
+  global.caches = undefined;
+  let calledEndpoint = "";
+  let resolveFetchCalled;
+  const fetchCalled = new Promise((resolve) => { resolveFetchCalled = resolve; });
+  global.fetch = async (url) => {
+    calledEndpoint = String(url);
+    resolveFetchCalled();
+    return new Response(new Uint8Array([1, 2, 3, 4]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+  };
+
+  try {
+    const tts = new TTSEngine();
+    tts.loadChapter({ text: "Nội dung chương chưa có bản thu Studio.", audioUrl: "" });
+    const started = tts.play(0);
+    assert.equal(started, true);
+    assert.equal(tts.isPlaying, true);
+    assert.equal(tts.activeTier, "edge");
+    await fetchCalled;
+    assert.equal(calledEndpoint, "/api/reader/tts");
+    tts.stop();
+  } finally {
+    global.fetch = originalFetch;
+    global.caches = originalCaches;
+  }
+});
+
+test("TTSEngine: fallbackToSpeechSynthesis reports error gracefully when device synth is absent", () => {
+  const tts = new TTSEngine();
+  tts.synth = null;
   tts.loadText("Đoạn văn bản kiểm thử.");
 
   let notice = "";
   tts.onError = (msg) => { notice = msg; };
 
-  tts.fallbackToSpeechSynthesis("Lỗi phát audio từ Google Drive.");
-
-  assert.notEqual(tts.mode, "speechSynthesis");
-  assert.equal(tts.mode, "drive");
-  assert.equal(notice, "Lỗi phát audio từ Google Drive.");
-  assert.equal(tts.audio, null);
+  const ok = tts.fallbackToSpeechSynthesis("Lỗi phát audio.");
+  assert.equal(ok, false);
+  assert.equal(notice, "Lỗi phát audio.");
   assert.equal(tts.isPlaying, false);
 });
-
-test("TTSEngine: play() rejects and informs user if chapter has no Google Drive audio", () => {
-  const tts = new TTSEngine();
-  tts.loadChapter({ text: "Nội dung chương chưa có audio.", audioUrl: "" });
-
-  let errorMessage = "";
-  tts.onError = (msg) => { errorMessage = msg; };
-
-  const started = tts.play(0);
-  assert.equal(started, false);
-  assert.equal(tts.isPlaying, false);
-  assert.ok(errorMessage.includes("Google Drive"));
-});
-
-
-
