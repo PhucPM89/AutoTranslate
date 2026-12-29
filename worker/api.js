@@ -87,7 +87,7 @@ const ROUTES = {
 
 // Returns a Response for an API path, or null when the request is for something
 // else and the caller should serve a static file.
-export async function handleApiRequest({ request, env }) {
+export async function handleApiRequest({ request, env, waitUntil = null }) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "");
 
@@ -115,7 +115,7 @@ export async function handleApiRequest({ request, env }) {
   if (!route) return null;
 
   try {
-    return withSecurityHeaders(await route({ request, env, url }), env);
+    return withSecurityHeaders(await route({ request, env, url, waitUntil }), env);
   } catch (error) {
     const status = error.status || 500;
     if (status >= 500) console.error(`${url.pathname} lỗi:`, error.message);
@@ -175,7 +175,7 @@ function resolveAudioContentType(upstreamType, fmtParam) {
   return "audio/mpeg";
 }
 
-async function handleReaderAudioStream({ request, env }) {
+async function handleReaderAudioStream({ request, env, waitUntil = null }) {
   if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed("GET, HEAD");
   const url = new URL(request.url);
   const fileId = extractDriveFileId(url.searchParams.get("fileId"), url.searchParams.get("url"));
@@ -253,7 +253,8 @@ async function handleReaderAudioStream({ request, env }) {
     if (edgeCache && request.method === "GET" && status === 200 && !range) {
       const lengthNum = Number(contentLength || 0);
       if (!lengthNum || lengthNum <= 12 * 1024 * 1024) {
-        edgeCache.put(cacheKey, response.clone()).catch(() => {});
+        const putOp = edgeCache.put(cacheKey, response.clone()).catch(() => {});
+        if (waitUntil) waitUntil(putOp);
       }
     }
     return response;
@@ -327,7 +328,7 @@ async function handleReaderAudioManifest({ request, env, url }) {
 }
 
 // ---- public catalog --------------------------------------------------------
-async function handlePublicCatalog({ request, env }) {
+async function handlePublicCatalog({ request, env, waitUntil = null }) {
   if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed("GET, HEAD");
   const reqUrl = new URL(request.url);
   const bypassEdge = reqUrl.searchParams.has("t");
@@ -335,7 +336,11 @@ async function handlePublicCatalog({ request, env }) {
   const cacheKey = new Request(`${reqUrl.origin}/api/catalog`, { method: "GET" });
   if (edgeCache && request.method === "GET") {
     const cached = await edgeCache.match(cacheKey).catch(() => null);
-    if (cached) return cached;
+    if (cached) {
+      const hit = new Response(cached.body, cached);
+      hit.headers.set("X-Edge-Cache", "HIT");
+      return hit;
+    }
   }
 
   if (env.GOOGLE_DRIVE_REFRESH_TOKEN) {
@@ -346,11 +351,13 @@ async function handlePublicCatalog({ request, env }) {
         headers: {
           "Content-Type": "application/json; charset=utf-8",
           "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
-          "Access-Control-Allow-Origin": "*"
+          "Access-Control-Allow-Origin": "*",
+          "X-Edge-Cache": "MISS"
         }
       });
       if (edgeCache && request.method === "GET") {
-        edgeCache.put(cacheKey, response.clone()).catch(() => {});
+        const putOp = edgeCache.put(cacheKey, response.clone()).catch(() => {});
+        if (waitUntil) waitUntil(putOp);
       }
       return response;
     }

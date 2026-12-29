@@ -8,7 +8,8 @@
 import { handleApiRequest } from "../../worker/api.js";
 
 export async function onRequest(context) {
-  const handled = await handleApiRequest({ request: context.request, env: context.env });
+  const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
+  const handled = await handleApiRequest({ request: context.request, env: context.env, waitUntil });
   if (handled) return handled;
   return new Response(JSON.stringify({ error: "Not found." }), {
     status: 404,
