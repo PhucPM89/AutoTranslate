@@ -329,11 +329,31 @@ async function handleReaderAudioManifest({ request, env, url }) {
 // ---- public catalog --------------------------------------------------------
 async function handlePublicCatalog({ request, env }) {
   if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed("GET, HEAD");
+  const reqUrl = new URL(request.url);
+  const bypassEdge = reqUrl.searchParams.has("t");
+  const edgeCache = !bypassEdge && typeof caches !== "undefined" && caches?.default ? caches.default : null;
+  const cacheKey = new Request(`${reqUrl.origin}/api/catalog`, { method: "GET" });
+  if (edgeCache && request.method === "GET") {
+    const cached = await edgeCache.match(cacheKey).catch(() => null);
+    if (cached) return cached;
+  }
+
   if (env.GOOGLE_DRIVE_REFRESH_TOKEN) {
     const stored = await readDriveFile(env, "catalog/latest.json");
-    if (stored) return new Response(request.method === "HEAD" ? null : stored.body, { status: 200, headers: {
-      "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600", "Access-Control-Allow-Origin": "*"
-    }});
+    if (stored) {
+      const response = new Response(request.method === "HEAD" ? null : stored.body, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+          "Access-Control-Allow-Origin": "*"
+        }
+      });
+      if (edgeCache && request.method === "GET") {
+        edgeCache.put(cacheKey, response.clone()).catch(() => {});
+      }
+      return response;
+    }
   }
   const bucket = env.NOVEL_STORAGE || env.R2_READER;
   if (bucket) {
