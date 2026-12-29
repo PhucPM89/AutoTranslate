@@ -32,10 +32,10 @@ const PROFILES = {
       "R2_ARCHIVE_BUCKET",
       "SUPABASE_URL",
       "SUPABASE_SERVICE_ROLE_KEY",
-      "GROQ_API_KEY",
-      "GROQ_API_KEYS",
-      "GROQ_MODEL",
-      "GROQ_FALLBACK_MODELS",
+      "GEMINI_API_KEY",
+      "GEMINI_API_KEYS",
+      "GEMINI_MODEL",
+      "GEMINI_FALLBACK_MODELS",
       "CRAWLER_SECRET",
       "SITE_URL"
     ]
@@ -43,14 +43,11 @@ const PROFILES = {
   translate: {
     required: storageRequired,
     anyOf: [
-      ["GEMINI_API_KEY", "GEMINI_API_KEYS"],
-      ["GROQ_API_KEY", "GROQ_API_KEYS"]
+      ["GEMINI_API_KEY", "GEMINI_API_KEYS"]
     ],
     optional: [
-      "GROQ_API_KEY",
-      "GROQ_API_KEYS",
-      "GROQ_MODEL",
-      "GROQ_FALLBACK_MODELS",
+      "GEMINI_MODEL",
+      "GEMINI_FALLBACK_MODELS",
       "SUPABASE_URL",
       "SUPABASE_SERVICE_ROLE_KEY",
       "TRANSLATE_SPACING_MS"

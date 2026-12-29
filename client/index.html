@@ -1235,33 +1235,33 @@
         </div>
       </section>
 
-      <!-- Google Gemini / AI Key Pool & Health Monitor Panel -->
+      <!-- Google Gemini API Key Pool & Health Monitor Panel -->
       <section id="adminKeysPanel" class="admin-keys-panel" hidden aria-labelledby="adminKeysTitle">
         <div class="crawler-overview">
-          <div><p class="eyebrow">Quản lý Cụm API Key</p><h3 id="adminKeysTitle">Sức khỏe &amp; Quota Google Gemini / AI</h3></div>
+          <div><p class="eyebrow">Quản lý Cụm Google Gemini API Key</p><h3 id="adminKeysTitle">Sức khỏe &amp; Quota Google Gemini API</h3></div>
           <button id="adminKeysPingBtn" class="primary-action" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>Kiểm tra kết nối (Ping Test)</button>
         </div>
 
         <div class="keys-summary-card">
           <div class="keys-summary-item">
-            <span>Tổng số Key</span>
+            <span>Tổng số Gemini Key</span>
             <strong id="keysTotalCount">0 Keys</strong>
           </div>
           <div class="keys-summary-item">
-            <span>Model chính</span>
-            <strong id="keysActiveModel">gemini-3.6-flash</strong>
+            <span>Model Gemini chính</span>
+            <strong id="keysActiveModel">gemini-3.5-flash-lite</strong>
           </div>
           <div class="keys-summary-item">
             <span>Tổng hạn mức ngày</span>
-            <strong id="keysDailyQuotaText" class="text-accent">~100.800 requests</strong>
+            <strong id="keysDailyQuotaText" class="text-accent">~15.000 req/ngày</strong>
           </div>
         </div>
 
         <!-- Add New Key Form -->
         <form id="adminAddKeyForm" class="add-key-form">
-          <label for="newApiKeyInput" class="add-key-label">Thêm Google Gemini / AI API Key mới:</label>
+          <label for="newApiKeyInput" class="add-key-label">Thêm Google Gemini API Key mới:</label>
           <div class="add-key-input-row">
-            <input id="newApiKeyInput" class="add-key-input" type="password" placeholder="Nhập API Key mới (VD: AQ.Ab8... hoặc AIza...)" required autocomplete="off">
+            <input id="newApiKeyInput" class="add-key-input" type="password" placeholder="Nhập Google Gemini API Key (VD: AIza... hoặc AQ.Ab8...)" required autocomplete="off">
             <button id="adminAddKeyBtn" class="primary-action add-key-submit-btn" type="submit">
               <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
               <span>Thêm Key</span>

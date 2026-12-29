@@ -315,9 +315,7 @@ async function main() {
 
   const envKeys = [
     process.env.GEMINI_API_KEYS,
-    process.env.GEMINI_API_KEY,
-    process.env.GROQ_API_KEYS,
-    process.env.GROQ_API_KEY,
+    process.env.GEMINI_API_KEY
   ].filter(Boolean).flatMap(k => parseApiKeys(k));
 
   const isGeminiWeb = process.env.TRANSLATION_PROVIDER === "gemini-web";
@@ -328,16 +326,13 @@ async function main() {
     startGeminiWebHeartbeat(storage);
   }
 
-  // R2 is the shared key registry, while environment keys are the deployment
-  // bootstrap/fallback. Merge both: choosing one source made a newly-added
-  // GROQ_API_KEY invisible whenever R2 already contained Gemini keys.
+  // Merge shared Drive key registry and environment Gemini keys (Gemini-only).
   const allUniqueKeys = Array.from(new Set([...keyList, ...envKeys]))
-    .filter(Boolean)
+    .filter((key) => key && !String(key).startsWith("gsk_"))
     .sort((a, b) => translationKeyPriority(a) - translationKeyPriority(b));
-  const geminiKeys = allUniqueKeys.filter((key) => !String(key).startsWith("gsk_") && key !== "gemini-web-session" && key !== "hachimi-colab-endpoint");
-  const groqKeys = allUniqueKeys.filter((key) => String(key).startsWith("gsk_"));
+  const geminiKeys = allUniqueKeys.filter((key) => key !== "gemini-web-session" && key !== "hachimi-colab-endpoint");
   if (!allUniqueKeys.length && !isHachimi && !isGeminiWeb) {
-    throw new Error("Thiếu API Keys (Gemini / Groq), HACHIMI_API_URL hoặc TRANSLATION_PROVIDER=gemini-web.");
+    throw new Error("Thiếu Google Gemini API Keys, HACHIMI_API_URL hoặc TRANSLATION_PROVIDER=gemini-web.");
   }
   if (isHachimi && !allUniqueKeys.length) {
     allUniqueKeys.push("hachimi-colab-endpoint");
@@ -347,10 +342,7 @@ async function main() {
   }
   const cloudFallbackKeys = geminiKeys;
   if (!isGeminiWeb && !isHachimi && !geminiKeys.length) {
-    throw new Error("Pipeline 2 tầng thiếu Gemini API key cho tầng dịch.");
-  }
-  if (!isGeminiWeb && !isHachimi && !groqKeys.length) {
-    throw new Error("Pipeline 2 tầng thiếu Groq API key cho tầng đối chiếu và biên tập.");
+    throw new Error("Thiếu Google Gemini API key cho tầng dịch.");
   }
   if (!isGeminiWeb && process.env.ALLOW_CLOUD_TRANSLATION === "false") {
     console.log("\n===============================================================");
@@ -363,9 +355,9 @@ async function main() {
   }
   if (!isGeminiWeb) {
     console.log("\n===============================================================");
-    console.log("[KÍCH HOẠT CHẾ ĐỘ DỊCH BẰNG API KEY]");
+    console.log("[KÍCH HOẠT CHẾ ĐỘ DỊCH BẰNG GOOGLE GEMINI API KEY]");
     console.log("Gemini Web không hoạt động hoặc không giữ lock heartbeat.");
-    console.log(`Pipeline 2 tầng: ${geminiKeys.length} Gemini key dịch -> ${groqKeys.length} Groq key đối chiếu và biên tập.`);
+    console.log(`Cụm dịch Google Gemini: ${geminiKeys.length} API key sẵn sàng.`);
     console.log("===============================================================\n");
   }
   importKeyPoolState(privateStorage ? await readJson(privateStorage, TRANSLATE_KEY_HEALTH_KEY) : null, allUniqueKeys);
@@ -377,7 +369,7 @@ async function main() {
       ).catch((error) => console.warn(`Không lưu được cooldown API key: ${error.message}`))
     : Promise.resolve();
   const apiKey = geminiKeys.join(",");
-  const reviewApiKeys = groqKeys.join(",");
+  const reviewApiKeys = "";
   const db = createSupabase();
   const engine = createTranslationEngine({ storage });
   const deadlineAt = Date.now() + Math.max(0, RUN_MINUTES * 60 * 1000 - RESERVE_MS);

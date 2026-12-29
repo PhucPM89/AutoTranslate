@@ -2011,6 +2011,12 @@ function storageForKeys(env) {
   return privateStorage(env);
 }
 
+const GEMINI_KEY_RE = /^(?:AIza|AQ\.)[A-Za-z0-9_.-]{14,280}$/;
+
+function isGeminiApiKey(key) {
+  return GEMINI_KEY_RE.test(String(key || "").trim());
+}
+
 async function getActiveKeyList(env) {
   const storage = storageForKeys(env);
   if (storage) {
@@ -2019,7 +2025,10 @@ async function getActiveKeyList(env) {
       if (raw) {
         const parsed = JSON.parse(raw.toString("utf8"));
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.filter((k) => typeof k === "string" && k.trim().length > 0).map((k) => k.trim());
+          const geminiStored = parsed
+            .filter((k) => typeof k === "string" && isGeminiApiKey(k))
+            .map((k) => k.trim());
+          if (geminiStored.length > 0) return geminiStored;
         }
       }
     } catch {}
@@ -2027,19 +2036,16 @@ async function getActiveKeyList(env) {
   const fromEnv =
     env.GEMINI_API_KEYS ||
     env.GEMINI_API_KEY ||
-    env.GROQ_API_KEYS ||
-    env.GROQ_API_KEY ||
-    env.OPENROUTER_API_KEYS ||
-    env.OPENROUTER_API_KEY ||
+    env.EPUB_STUDIO_API_KEYS ||
     "";
   const { parseApiKeys } = await import("../server/gemini.js");
-  return parseApiKeys(fromEnv);
+  return parseApiKeys(fromEnv).filter(isGeminiApiKey);
 }
 
 async function saveActiveKeyList(env, list) {
   const storage = storageForKeys(env);
   if (!storage) throw fail(503, "Private storage chưa được cấu hình để lưu API Key.");
-  const cleanList = (list || []).map((k) => String(k || "").trim()).filter(Boolean);
+  const cleanList = (list || []).map((k) => String(k || "").trim()).filter(isGeminiApiKey);
   await storage.put(KEYS_STORAGE_KEY, JSON.stringify(cleanList, null, 2), {
     contentType: "application/json",
     cacheControl: "no-cache"
@@ -2055,15 +2061,8 @@ async function handleAdminKeys({ request, env }) {
   await requireAdmin(request, env);
 
   const keyList = await getActiveKeyList(env);
-  const isGeminiOnly = keyList.length > 0 && keyList.every((k) => k.startsWith("AIza") || k.startsWith("AQ."));
-  const isGroqOnly = keyList.length > 0 && keyList.every((k) => k.startsWith("gsk_"));
-  const defaultModel = isGeminiOnly
-    ? (env.GEMINI_MODEL || "gemini-3.6-flash")
-    : isGroqOnly
-      ? (env.GROQ_MODEL || "qwen/qwen3.8-27b")
-      : (env.GEMINI_MODEL || env.GROQ_MODEL || env.OPENROUTER_MODEL || "gemini-3.6-flash");
-  const model = defaultModel;
-  const fallbackModels = env.GEMINI_FALLBACK_MODELS || env.GROQ_FALLBACK_MODELS || env.OPENROUTER_FALLBACK_MODELS || "gemini-3.6-flash";
+  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const fallbackModels = env.GEMINI_FALLBACK_MODELS || "gemini-flash-lite-latest,gemini-3.6-flash,gemini-flash-latest";
 
   if (request.method === "POST") {
     const body = await readJson(request);
@@ -2071,26 +2070,27 @@ async function handleAdminKeys({ request, env }) {
 
     if (action === "add") {
       const newKey = String(body?.key || "").trim();
-      if (!/^(?:gsk_|sk-or-v1-|AIza|AQ\.)[A-Za-z0-9_.-]{14,280}$/.test(newKey)) {
-        throw fail(400, "API Key không hợp lệ. Key phải bắt đầu bằng 'AIza'/'AQ.' (Gemini), 'gsk_' (Groq) hoặc 'sk-or-v1-' (OpenRouter).");
+      if (!isGeminiApiKey(newKey)) {
+        throw fail(400, "API Key không hợp lệ. Hệ thống chỉ sử dụng Google Gemini API Key (bắt đầu bằng 'AIza' hoặc 'AQ.').");
       }
       if (keyList.includes(newKey)) {
-        throw fail(400, "API Key này đã tồn tại trong danh sách.");
+        throw fail(400, "Google Gemini API Key này đã tồn tại trong danh sách.");
       }
       const updatedList = [...keyList, newKey];
       await saveActiveKeyList(env, updatedList);
       return json({
         success: true,
-        message: "Đã thêm API Key mới thành công.",
+        message: "Đã thêm Google Gemini API Key mới thành công.",
         totalKeys: updatedList.length,
         keys: updatedList.map((k, i) => ({
           id: i + 1,
           masked: k.slice(0, 8) + "..." + k.slice(-6),
-          provider: k.startsWith("gsk_") ? "Groq LPU" : k.startsWith("sk-or-v1-") ? "OpenRouter" : "Google Gemini",
+          provider: "Google Gemini",
           status: "ready"
         })),
         activeModel: model,
-        fallbackModels
+        fallbackModels,
+        dailyCapacityEstimate: `~${Math.round(updatedList.length * 1500).toLocaleString("vi-VN")} req/ngày`
       });
     }
 
@@ -2106,187 +2106,97 @@ async function handleAdminKeys({ request, env }) {
       }
 
       if (!targetKey) {
-        throw fail(404, "Không tìm thấy API Key cần xóa.");
+        throw fail(404, "Không tìm thấy Google Gemini API Key cần xóa.");
       }
 
       if (keyList.length <= 1) {
-        throw fail(400, "Hệ thống phải duy trì ít nhất 1 API Key đang hoạt động.");
+        throw fail(400, "Hệ thống phải duy trì ít nhất 1 Google Gemini API Key đang hoạt động.");
       }
 
       const updatedList = keyList.filter((k) => k !== targetKey);
       await saveActiveKeyList(env, updatedList);
       return json({
         success: true,
-        message: "Đã xóa API Key thành công.",
+        message: "Đã xóa Google Gemini API Key thành công.",
         totalKeys: updatedList.length,
         keys: updatedList.map((k, i) => ({
           id: i + 1,
           masked: k.slice(0, 8) + "..." + k.slice(-6),
-          provider: k.startsWith("gsk_") ? "Groq LPU" : k.startsWith("sk-or-v1-") ? "OpenRouter" : "Google Gemini",
+          provider: "Google Gemini",
           status: "ready"
         })),
         activeModel: model,
-        fallbackModels
+        fallbackModels,
+        dailyCapacityEstimate: `~${Math.round(updatedList.length * 1500).toLocaleString("vi-VN")} req/ngày`
       });
     }
 
-    // Default action: "ping" - Probe all keys live
+    // Default action: "ping" - Probe all Gemini keys live
     const results = [];
     for (let i = 0; i < keyList.length; i++) {
-      const rawKey = keyList[i];
-      const key = String(rawKey || "").trim();
-      const isGroq = key.startsWith("gsk_");
-      const isOpenRouter = key.startsWith("sk-or-v1-");
-      const isGemini = key.startsWith("AIza") || key.startsWith("AQ.");
+      const key = String(keyList[i] || "").trim();
       const masked = key.length >= 14 ? key.slice(0, 8) + "..." + key.slice(-6) : key;
       const startTime = Date.now();
 
       try {
-        if (isGroq) {
-          const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${key}`
-            },
-            body: JSON.stringify({
-              model: env.GROQ_MODEL || "qwen/qwen3.8-27b",
-              messages: [{ role: "user", content: "hi" }],
-              max_tokens: 1
-            }),
-            signal: AbortSignal.timeout(15000)
-          });
-          const data = await resp.json().catch(() => null);
-          const ok = resp.ok;
-          const status = ok ? "ready" : (resp.status === 429 ? "tpd_limited" : "error");
-          const statusMessage = ok
-            ? "Sẵn sàng (Groq Qwen 3.6 27B)"
-            : (resp.status === 429 ? "Tạm hết TPM/TPD" : (data?.error?.message || `Lỗi HTTP ${resp.status}`));
-
-          const remTokens = resp.headers.get("x-ratelimit-remaining-tokens");
-          const limTokens = resp.headers.get("x-ratelimit-limit-tokens");
-          const resetTokens = resp.headers.get("x-ratelimit-reset-tokens");
-          const remRequests = resp.headers.get("x-ratelimit-remaining-requests");
-          const limRequests = resp.headers.get("x-ratelimit-limit-requests");
-          const resetRequests = resp.headers.get("x-ratelimit-reset-requests");
-
-          results.push({
-            id: i + 1,
-            masked,
-            provider: "Groq LPU",
-            status,
-            statusMessage,
-            latencyMs: Date.now() - startTime,
-            ok,
-            error: ok ? null : (data?.error?.message || `Lỗi HTTP ${resp.status}`),
-            remainingTokens: remTokens ? Number(remTokens) : null,
-            limitTokens: limTokens ? Number(limTokens) : 8000,
-            resetTokens: resetTokens || "0s",
-            remainingRequests: remRequests ? Number(remRequests) : null,
-            limitRequests: limRequests ? Number(limRequests) : 1000,
-            resetRequests: resetRequests || null
-          });
-        } else if (isOpenRouter) {
-          const resp = await fetch("https://openrouter.ai/api/v1/auth/key", {
-            headers: { Authorization: `Bearer ${key}` },
-            signal: AbortSignal.timeout(15000)
-          });
-          const data = await resp.json().catch(() => null);
-          const ok = resp.ok;
-          const status = ok ? "ready" : (resp.status === 429 ? "tpd_limited" : "error");
-          const statusMessage = ok
-            ? "Sẵn sàng (OpenRouter 70B)"
-            : (resp.status === 429 ? "Tạm hết RPM/TPM" : (data?.error?.message || `Lỗi HTTP ${resp.status}`));
-
-          const usage = data?.data?.usage;
-          const limit = data?.data?.limit;
-          const usageText = usage != null ? `$${Number(usage).toFixed(3)} đã dùng` : "";
-          const limitText = limit != null ? `Hạn mức: $${limit}` : "Không giới hạn";
-
-          results.push({
-            id: i + 1,
-            masked,
-            provider: "OpenRouter",
-            status,
-            statusMessage,
-            latencyMs: Date.now() - startTime,
-            ok,
-            error: ok ? null : (data?.error?.message || `Lỗi HTTP ${resp.status}`),
-            usageInfo: usageText ? `${usageText} (${limitText})` : "Sẵn sàng (70B Instruct)",
-            limitTokens: 50000,
-            remainingTokens: 50000,
-            resetTokens: "0s"
-          });
-        } else if (isGemini) {
-          const geminiBaseUrl = (env.GEMINI_BASE_URL || env.GOOGLE_AI_GATEWAY || "https://gateway.ai.cloudflare.com/v1/aa644d98f2377007f0fa98abcafe3d21/tram-chu/google-ai-studio").replace(/\/$/, "");
-          const cfToken = env.CLOUDFLARE_API_TOKEN || "";
-          const headers = {};
-          if (geminiBaseUrl.includes("gateway.ai.cloudflare.com") && cfToken) {
-            headers["cf-aig-authorization"] = `Bearer ${cfToken}`;
-          }
-          const resp = await fetch(`${geminiBaseUrl}/v1beta/models?key=${encodeURIComponent(key)}`, {
-            headers,
-            signal: AbortSignal.timeout(15000)
-          });
-          const data = await resp.json().catch(() => null);
-          const ok = resp.ok;
-          let status = ok ? "ready" : "error";
-          let statusMessage = ok ? "Sẵn sàng (Google Gemini API)" : `Lỗi HTTP ${resp.status}`;
-          let error = null;
-
-          if (ok) {
-            status = "ready";
-            statusMessage = "Sẵn sàng (Google Gemini API)";
-          } else if (resp.status === 429) {
-            status = "tpd_limited";
-            statusMessage = "Hết hạn mức Quota (Chạm RPD/TPD/RPM)";
-            error = data?.error?.message || "Tạm hết quota ngày (1.500 RPD) hoặc token (1M TPM) của Gemini";
-          } else if (data?.error?.message && data.error.message.includes("User location is not supported")) {
-            status = "error";
-            statusMessage = "Vùng IP không được Google hỗ trợ (User location not supported)";
-            error = "Vùng IP của máy chủ Cloudflare không được Google Gemini hỗ trợ trực tiếp (User location is not supported). Hãy cấu hình GEMINI_BASE_URL (Cloudflare AI Gateway / Proxy US) trong Settings để mở khóa.";
-          } else if (resp.status === 401 || resp.status === 403) {
-            status = "error";
-            statusMessage = "Key không hợp lệ / Chưa bật Gemini API";
-            error = data?.error?.message || `Key không hợp lệ hoặc đã bị thu hồi (HTTP ${resp.status})`;
-          } else {
-            status = "error";
-            statusMessage = data?.error?.message ? `Lỗi: ${data.error.message.slice(0, 80)}` : `Lỗi HTTP ${resp.status}`;
-            error = data?.error?.message || `Lỗi HTTP ${resp.status}`;
-          }
-
-          results.push({
-            id: i + 1,
-            masked,
-            provider: "Google Gemini",
-            status,
-            statusMessage,
-            latencyMs: Date.now() - startTime,
-            ok,
-            error,
-            usageInfo: ok ? "15 RPM · 1M TPM · 1.500 RPD" : null,
-            remainingTokens: ok ? 1000000 : null,
-            limitTokens: ok ? 1000000 : null,
-            resetTokens: ok ? "0s" : null,
-            remainingRequests: ok ? 1500 : null,
-            limitRequests: ok ? 1500 : null
-          });
-        } else {
-          results.push({
-            id: i + 1,
-            masked,
-            provider: "API Khác",
-            status: "ready",
-            statusMessage: "Sẵn sàng",
-            latencyMs: Date.now() - startTime,
-            ok: true
-          });
+        const geminiBaseUrl = (env.GEMINI_BASE_URL || env.GOOGLE_AI_GATEWAY || "https://gateway.ai.cloudflare.com/v1/aa644d98f2377007f0fa98abcafe3d21/tram-chu/google-ai-studio").replace(/\/$/, "");
+        const cfToken = env.CLOUDFLARE_API_TOKEN || "";
+        const headers = {};
+        if (geminiBaseUrl.includes("gateway.ai.cloudflare.com") && cfToken) {
+          headers["cf-aig-authorization"] = `Bearer ${cfToken}`;
         }
+        const resp = await fetch(`${geminiBaseUrl}/v1beta/models?key=${encodeURIComponent(key)}`, {
+          headers,
+          signal: AbortSignal.timeout(15000)
+        });
+        const data = await resp.json().catch(() => null);
+        const ok = resp.ok;
+        let status = ok ? "ready" : "error";
+        let statusMessage = ok ? "Sẵn sàng (Google Gemini API)" : `Lỗi HTTP ${resp.status}`;
+        let error = null;
+
+        if (ok) {
+          status = "ready";
+          statusMessage = "Sẵn sàng (Google Gemini API)";
+        } else if (resp.status === 429) {
+          status = "tpd_limited";
+          statusMessage = "Hết hạn mức Quota (Chạm RPD/TPD/RPM)";
+          error = data?.error?.message || "Tạm hết quota ngày (1.500 RPD) hoặc token (1M TPM) của Gemini";
+        } else if (data?.error?.message && data.error.message.includes("User location is not supported")) {
+          status = "error";
+          statusMessage = "Vùng IP không được Google hỗ trợ (User location not supported)";
+          error = "Vùng IP của máy chủ Cloudflare không được Google Gemini hỗ trợ trực tiếp (User location is not supported). Hãy cấu hình GEMINI_BASE_URL (Cloudflare AI Gateway / Proxy US) trong Settings để mở khóa.";
+        } else if (resp.status === 401 || resp.status === 403) {
+          status = "error";
+          statusMessage = "Key không hợp lệ / Chưa bật Gemini API";
+          error = data?.error?.message || `Key không hợp lệ hoặc đã bị thu hồi (HTTP ${resp.status})`;
+        } else {
+          status = "error";
+          statusMessage = data?.error?.message ? `Lỗi: ${data.error.message.slice(0, 80)}` : `Lỗi HTTP ${resp.status}`;
+          error = data?.error?.message || `Lỗi HTTP ${resp.status}`;
+        }
+
+        results.push({
+          id: i + 1,
+          masked,
+          provider: "Google Gemini",
+          status,
+          statusMessage,
+          latencyMs: Date.now() - startTime,
+          ok,
+          error,
+          usageInfo: ok ? "15 RPM · 1M TPM · 1.500 RPD" : null,
+          remainingTokens: ok ? 1000000 : null,
+          limitTokens: ok ? 1000000 : null,
+          resetTokens: ok ? "0s" : null,
+          remainingRequests: ok ? 1500 : null,
+          limitRequests: ok ? 1500 : null
+        });
       } catch (err) {
         results.push({
           id: i + 1,
           masked,
-          provider: isGroq ? "Groq LPU" : isOpenRouter ? "OpenRouter" : isGemini ? "Google Gemini" : "Khác",
+          provider: "Google Gemini",
           status: "error",
           statusMessage: err.message,
           error: err.message,
@@ -2296,7 +2206,7 @@ async function handleAdminKeys({ request, env }) {
     }
 
     const healthyCount = results.filter((r) => r.ok).length;
-    const dailyCapacity = Math.round(keyList.length * 2500); // ~2.5k chapters/key/day
+    const dailyCapacity = Math.round(keyList.length * 1500);
     const safeSpacingSec = Math.max(1, Math.round(18 / Math.max(1, healthyCount)));
 
     return json({
@@ -2305,7 +2215,7 @@ async function handleAdminKeys({ request, env }) {
       fallbackModels,
       totalKeys: keyList.length,
       healthyKeys: healthyCount,
-      dailyCapacityEstimate: `~${dailyCapacity.toLocaleString("vi-VN")} chương/ngày`,
+      dailyCapacityEstimate: `~${dailyCapacity.toLocaleString("vi-VN")} req/ngày`,
       safePacingEstimate: `${safeSpacingSec}s/chương (Dịch 24/24 liên tục)`
     });
   }
@@ -2313,7 +2223,7 @@ async function handleAdminKeys({ request, env }) {
   const summary = keyList.map((key, i) => ({
     id: i + 1,
     masked: key.length >= 14 ? key.slice(0, 8) + "..." + key.slice(-6) : key,
-    provider: key.startsWith("gsk_") ? "Groq LPU" : key.startsWith("sk-or-v1-") ? "OpenRouter" : "Google Gemini",
+    provider: "Google Gemini",
     status: "ready"
   }));
 
@@ -2321,7 +2231,8 @@ async function handleAdminKeys({ request, env }) {
     totalKeys: keyList.length,
     keys: summary,
     activeModel: model,
-    fallbackModels
+    fallbackModels,
+    dailyCapacityEstimate: `~${Math.round(keyList.length * 1500).toLocaleString("vi-VN")} req/ngày`
   });
 }
 

@@ -149,21 +149,59 @@ async function translateText(text, apiKeys, options = {}) {
   const maxAttempts = Math.max(1, Number(options.qualityAttempts || process.env.TRANSLATION_QUALITY_ATTEMPTS || 3));
   let lastError = null;
 
+  const webChunkSize = Math.max(300, Number(options.webChunkSize || process.env.GEMINI_WEB_CHUNK_SIZE || 850));
+  const useWebChunking = useWeb && !process.env.GEMINI_WEB_MOCK_RESPONSE && text.length > webChunkSize;
+
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const result = useWeb
-      ? await eval("require")("./gemini-web").translateWithGeminiWeb(prompt, {
+    let result;
+    let chunkCount = 1;
+    if (useWebChunking) {
+      const webChunks = splitWebParagraphChunks(text, webChunkSize);
+      chunkCount = webChunks.length;
+      const geminiWeb = eval("require")("./gemini-web");
+      const translatedParts = [];
+      let rollingContext = String(options.previousContext || "").trim().slice(-300);
+      let lastMeta = null;
+      for (let i = 0; i < webChunks.length; i += 1) {
+        const chunkText = webChunks[i];
+        const chunkPrompt = buildDirectPrompt(chunkText, { ...options, previousContext: rollingContext });
+        const chunkResult = await geminiWeb.translateWithGeminiWeb(chunkPrompt, {
           profileSlotId: options.profileSlotId || options.slotId,
           direct: true,
-          requireSignin: options.requireWebSignin !== false,
+          requireSignin: options.requireWebSignin === true || process.env.GEMINI_WEB_REQUIRE_SIGNIN === "true",
           newConversation: true
-        })
-      : await generateStructuredText(prompt, translatorKeys, {
-          responseFormat: "text",
-          direct: true,
-          models: options.translationModels || process.env.GEMINI_TRANSLATION_MODELS || null,
-          temperature: 0.15,
-          maxTokens: options.translationMaxTokens || 8192
         });
+        const part = getDirectAnswer(chunkResult);
+        if (/cannot provide a full translation|i cannot translate|unable to translate/i.test(part)) {
+          throw new Error(`Gemini Web từ chối dịch đoạn ${i + 1}/${webChunks.length} do bộ lọc bản quyền.`);
+        }
+        translatedParts.push(part);
+        rollingContext = part.slice(-300);
+        lastMeta = chunkResult;
+      }
+      result = {
+        text: translatedParts.join("\n\n"),
+        model: lastMeta?.model || "gemini-web",
+        provider: lastMeta?.provider || "gemini-web",
+        modelVersion: lastMeta?.modelVersion || null,
+        usage: null
+      };
+    } else {
+      result = useWeb
+        ? await eval("require")("./gemini-web").translateWithGeminiWeb(prompt, {
+            profileSlotId: options.profileSlotId || options.slotId,
+            direct: true,
+            requireSignin: options.requireWebSignin === true || process.env.GEMINI_WEB_REQUIRE_SIGNIN === "true",
+            newConversation: true
+          })
+        : await generateStructuredText(prompt, translatorKeys, {
+            responseFormat: "text",
+            direct: true,
+            models: options.translationModels || process.env.GEMINI_TRANSLATION_MODELS || null,
+            temperature: 0.15,
+            maxTokens: options.translationMaxTokens || 8192
+          });
+    }
     const translation = getDirectAnswer(result);
     const quality = assessTranslation(text, translation);
     if (typeof options.onTranslationAttempt === "function") {
@@ -173,14 +211,15 @@ async function translateText(text, apiKeys, options = {}) {
     // deterministic completeness failures (truncation, paragraph collapse,
     // runaway repetition) out, but let Groq inspect and repair semantic issues
     // such as quantities, wording, residual Han, and style.
-    const repairableForReview = options.publicationQuality && !/cụt|lược bớt|thiếu nội dung|cấu trúc đoạn|lặp lại|lặp nội dung|title-only|chỉ trả tiêu đề|dài bất thường/i.test(String(quality.reason || ""));
+    const hasReviewKeys = Boolean(String(options.reviewApiKeys || "").trim());
+    const repairableForReview = hasReviewKeys && options.publicationQuality && !/cụt|lược bớt|thiếu nội dung|cấu trúc đoạn|lặp lại|lặp nội dung|title-only|chỉ trả tiêu đề|dài bất thường/i.test(String(quality.reason || ""));
     if (quality.acceptable || repairableForReview) {
       const reviewed = options.publicationQuality
         ? await refineTranslationForPublication(text, translation, options.reviewApiKeys, { ...options, initialProvider: result.provider })
         : { translation, semanticReviews: [] };
       return {
         translation: reviewed.translation,
-        chunkCount: 1,
+        chunkCount,
         modelsUsed: [result.model, ...(reviewed.modelsUsed || [])],
         providersUsed: [result.provider, ...(reviewed.providersUsed || [])],
         modelVersion: result.modelVersion || null,
@@ -1877,6 +1916,31 @@ function splitTextIntoChunks(text, maxLength) {
     }
   }
 
+  if (current) chunks.push(current);
+  return chunks.length ? chunks : [text];
+}
+
+function splitWebParagraphChunks(text, maxLength) {
+  const paragraphs = String(text || "").split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  const chunks = [];
+  let current = "";
+  for (const paragraph of paragraphs) {
+    if (paragraph.length > maxLength) {
+      if (current) {
+        chunks.push(current);
+        current = "";
+      }
+      chunks.push(...splitLongParagraph(paragraph, maxLength));
+      continue;
+    }
+    const candidate = current ? `${current}\n\n${paragraph}` : paragraph;
+    if (candidate.length <= maxLength) {
+      current = candidate;
+    } else {
+      chunks.push(current);
+      current = paragraph;
+    }
+  }
   if (current) chunks.push(current);
   return chunks.length ? chunks : [text];
 }

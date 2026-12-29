@@ -2668,7 +2668,7 @@ async function loadAdminKeys() {
   try {
     const data = await requestJson("/api/admin/keys");
     if (els.keysTotalCount) els.keysTotalCount.textContent = `${data.totalKeys || 0} Keys`;
-    if (els.keysActiveModel) els.keysActiveModel.textContent = data.activeModel || "gemini-3.6-flash";
+    if (els.keysActiveModel) els.keysActiveModel.textContent = data.activeModel || "gemini-3.5-flash-lite";
     if (els.keysDailyQuotaText) {
       els.keysDailyQuotaText.textContent = data.dailyCapacityEstimate || `~${Math.round((data.totalKeys || 1) * 2500).toLocaleString("vi-VN")} chương/ngày`;
     }
@@ -2690,7 +2690,7 @@ async function runKeysPingTest() {
       body: JSON.stringify({ action: "ping" })
     });
     if (els.keysTotalCount) els.keysTotalCount.textContent = `${data.totalKeys || 0} Keys`;
-    if (els.keysActiveModel) els.keysActiveModel.textContent = data.activeModel || "gemini-3.6-flash";
+    if (els.keysActiveModel) els.keysActiveModel.textContent = data.activeModel || "gemini-3.5-flash-lite";
     if (els.keysDailyQuotaText) {
       els.keysDailyQuotaText.textContent = data.dailyCapacityEstimate || `~${Math.round((data.totalKeys || 1) * 2500).toLocaleString("vi-VN")} chương/ngày`;
     }
@@ -2723,7 +2723,7 @@ async function handleAddKeySubmit(event) {
     });
     if (els.newApiKeyInput) els.newApiKeyInput.value = "";
     if (els.keysTotalCount) els.keysTotalCount.textContent = `${data.totalKeys || 0} Keys`;
-    if (els.keysActiveModel) els.keysActiveModel.textContent = data.activeModel || "gemini-3.6-flash";
+    if (els.keysActiveModel) els.keysActiveModel.textContent = data.activeModel || "gemini-3.5-flash-lite";
     renderKeysList(data.keys || []);
     setStatus("Đã thêm API Key mới thành công.");
   } catch (error) {
@@ -2746,7 +2746,7 @@ async function handleDeleteKey(masked, index) {
       body: JSON.stringify({ action: "delete", masked, index })
     });
     if (els.keysTotalCount) els.keysTotalCount.textContent = `${data.totalKeys || 0} Keys`;
-    if (els.keysActiveModel) els.keysActiveModel.textContent = data.activeModel || "gemini-3.6-flash";
+    if (els.keysActiveModel) els.keysActiveModel.textContent = data.activeModel || "gemini-3.5-flash-lite";
     renderKeysList(data.keys || []);
     setStatus("Đã xóa API Key thành công.");
   } catch (error) {

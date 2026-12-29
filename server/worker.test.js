@@ -569,14 +569,25 @@ test("malformed translation JSON is rejected instead of dispatching defaults", a
   assert.equal(response.status, 400);
 });
 
-test("dynamic API keys are persisted only in the private archive bucket", async () => {
+test("dynamic API keys are persisted only in the private archive bucket (Gemini-only)", async () => {
   const environment = env();
-  const response = await call(
+  const rejected = await call(
     "/api/admin/keys",
     {
       method: "POST",
       cookie: cookie(),
       body: { action: "add", key: `gsk_${"a".repeat(40)}` }
+    },
+    environment
+  );
+  assert.equal(rejected.status, 400);
+
+  const response = await call(
+    "/api/admin/keys",
+    {
+      method: "POST",
+      cookie: cookie(),
+      body: { action: "add", key: `AIzaSy${"a".repeat(33)}` }
     },
     environment
   );
