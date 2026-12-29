@@ -775,6 +775,7 @@ async function hydrateAuthenticatedAdmin() {
 async function openAdmin(options = {}) {
   if (!els.dialog) return;
   els.dialog.hidden = false;
+  document.body.classList.add("is-admin-workspace");
   if (options?.tab) {
     pendingAdminTab = options.tab;
   }

@@ -1094,13 +1094,11 @@ dialog:not([open]) {
   transition: width 0.2s ease, max-height 0.2s ease;
 }
 
-#adminDialog:not(.is-authenticated) {
-  width: min(440px, calc(100% - 1.5rem));
-  max-height: min(340px, calc(100dvh - 2rem));
-}
-
-#adminDialog.is-authenticated {
-  min-height: min(600px, calc(100dvh - 2rem));
+#adminDialog.admin-workspace-view {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  min-height: 100dvh;
 }
 
 .admin-dialog::backdrop {
