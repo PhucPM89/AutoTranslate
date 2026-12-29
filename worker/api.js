@@ -1651,7 +1651,10 @@ async function handleAdminChat({ request, env, url }) {
       headers,
       signal: AbortSignal.timeout(10000)
     });
-    if (!resp.ok) throw fail(502, "Không xóa được tin nhắn.");
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => null);
+      throw fail(resp.status >= 400 && resp.status < 500 ? 400 : 500, errBody?.message || "Không xóa được tin nhắn.");
+    }
     return json({ ok: true, deletedId: id });
   }
 
@@ -1664,7 +1667,10 @@ async function handleAdminChat({ request, env, url }) {
       body: JSON.stringify({ is_pinned: action === "pin" }),
       signal: AbortSignal.timeout(10000)
     });
-    if (!resp.ok) throw fail(502, "Không cập nhật được trạng thái ghim.");
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => null);
+      throw fail(resp.status >= 400 && resp.status < 500 ? 400 : 500, errBody?.message || "Không cập nhật được trạng thái ghim.");
+    }
     return json({ ok: true, messageId: id, isPinned: action === "pin" });
   }
 
@@ -1686,7 +1692,10 @@ async function handleAdminChat({ request, env, url }) {
       }),
       signal: AbortSignal.timeout(10000)
     });
-    if (!resp.ok) throw fail(502, "Không thể khóa tài khoản này.");
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => null);
+      throw fail(resp.status >= 400 && resp.status < 500 ? 400 : 500, errBody?.message || "Không thể khóa tài khoản này.");
+    }
     return json({ ok: true, userId, expiresAt });
   }
 
@@ -1698,7 +1707,10 @@ async function handleAdminChat({ request, env, url }) {
       headers,
       signal: AbortSignal.timeout(10000)
     });
-    if (!resp.ok) throw fail(502, "Không thể mở khóa tài khoản này.");
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => null);
+      throw fail(resp.status >= 400 && resp.status < 500 ? 400 : 500, errBody?.message || "Không thể mở khóa tài khoản này.");
+    }
     return json({ ok: true, userId });
   }
 
@@ -1734,7 +1746,7 @@ async function handleAdminChat({ request, env, url }) {
       signal: AbortSignal.timeout(10000)
     });
     const inserted = await resp.json().catch(() => null);
-    if (!resp.ok) throw fail(502, inserted?.message || "Không gửi được thông báo quản trị.");
+    if (!resp.ok) throw fail(resp.status >= 400 && resp.status < 500 ? 400 : 500, inserted?.message || "Không gửi được thông báo quản trị.");
     return json({ ok: true, message: Array.isArray(inserted) ? inserted[0] : inserted });
   }
 

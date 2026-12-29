@@ -34,7 +34,11 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  caller_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
+  is_service boolean := (
+    coalesce(current_setting('role', true), '') = 'service_role'
+    or coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role'
+    or coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'role', '') = 'service_role'
+  );
   recent_2s integer;
   recent_60s integer;
   dup_30s integer;
@@ -54,15 +58,15 @@ begin
     raise exception 'Nội dung tin nhắn phải từ 1 đến 400 ký tự.' using errcode = '22023';
   end if;
 
-  -- Prevent vertical screen-blanking spam with excessive newlines (max 4 line breaks).
+  -- Prevent vertical screen-blanking spam with excessive newlines (max 4 for readers, 10 for admin).
   newline_count := char_length(clean_content) - char_length(replace(clean_content, E'\n', ''));
-  if newline_count > 4 then
-    raise exception 'Tin nhắn chứa quá nhiều dấu xuống dòng (tối đa 4 dòng).' using errcode = '22023';
+  if (not is_service and newline_count > 4) or (is_service and newline_count > 10) then
+    raise exception 'Tin nhắn chứa quá nhiều dấu xuống dòng.' using errcode = '22023';
   end if;
   new.content := clean_content;
 
   -- For authenticated readers (non-service-role), enforce strict server-side identity & anti-flood.
-  if caller_role <> 'service_role' then
+  if not is_service then
     new.is_admin := false;
     new.is_pinned := false;
 
