@@ -632,7 +632,8 @@ class TTSEngine {
       this._utterances.delete(utterance);
       if (event?.error === "canceled" || event?.error === "interrupted") return;
       if (session === this._session && !this.isPaused) {
-        this.handleError(new Error("Không thể đọc bằng giọng thiết bị."));
+        // Broken local OS/SAPI voice driver -> seamlessly recover to Cloud AI instead of killing playback
+        void this._failoverToEdge(this.currentIndex, "Giọng thiết bị này không phát được trên máy — đã tự chuyển sang Giọng AI chuẩn.");
       }
     };
 
