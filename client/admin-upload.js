@@ -673,7 +673,6 @@ export function mountAdmin(options = {}) {
 
   if (options?.tab) {
     pendingAdminTab = options.tab;
-    selectAdminTab(options.tab);
   }
 
   return openAdmin(options);
@@ -710,7 +709,10 @@ function updateAdminProfileCard(profile = {}) {
 
 async function exchangeGoogleAdminSession(authClient) {
   if (!authClient) throw new Error("Dịch vụ đăng nhập Google chưa sẵn sàng.");
-  const accessToken = await authClient.ensureFreshToken();
+  const fresh = await authClient.ensureFreshToken();
+  const accessToken = typeof fresh === "string"
+    ? fresh
+    : String(fresh?.accessToken || authClient.getSession?.()?.accessToken || "").trim();
   if (!accessToken) throw new Error("Chưa có phiên đăng nhập Google.");
   const res = await requestJson("/api/admin/google-login", {
     method: "POST",
@@ -797,12 +799,11 @@ async function openAdmin(options = {}) {
       } catch (authErr) {
         showAuthenticated(false);
         const userEmail = adminHost.authClient?.getUser?.()?.email || "";
-        setAuthGateMessage(
-          userEmail
-            ? `Tài khoản ${userEmail} không có quyền quản trị Trạm Chữ. Nhấn nút trên để chuyển sang Gmail quản trị viên.`
-            : authErr.message,
-          true
-        );
+        if (authErr?.status === 403 && userEmail) {
+          setAuthGateMessage(`Tài khoản ${userEmail} không có quyền quản trị Trạm Chữ. Nhấn nút trên để chuyển sang Gmail quản trị viên.`, true);
+        } else {
+          setAuthGateMessage(authErr?.message || "Phiên đăng nhập Google đã hết hạn. Vui lòng đăng nhập lại.", true);
+        }
         return;
       }
     }
@@ -2912,7 +2913,11 @@ async function requestJson(url, options = {}) {
     throw new Error(`Không thể kết nối máy chủ (${err.message}). Vui lòng kiểm tra lại mạng hoặc tạm tắt tiện ích chặn quảng cáo/tracker.`);
   }
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `Yêu cầu thất bại (HTTP ${response.status}).`);
+  if (!response.ok) {
+    const err = new Error(body.error || `Yêu cầu thất bại (HTTP ${response.status}).`);
+    err.status = response.status;
+    throw err;
+  }
   return body;
 }
 
