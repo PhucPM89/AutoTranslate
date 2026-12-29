@@ -2053,15 +2053,15 @@ function renderCrawlerStatus(status = {}) {
 }
 
 const ADMIN_TABS = [
-  { key: "overview", tab: "overviewTab", panel: "overviewPanel", eyebrow: "Điều hành hệ thống", title: "Tổng quan Dashboard" },
-  { key: "stats", tab: "statsTab", panel: "statsPanel", eyebrow: "Phân tích Độc giả", title: "Số liệu Độc giả Chi tiết" },
-  { key: "users", tab: "usersTab", panel: "usersPanel", eyebrow: "Cộng đồng & Tu Vi", title: "Người dùng & Đạo Hữu" },
-  { key: "books", tab: "booksTab", panel: "booksPanel", eyebrow: "Kho truyện & Kiểm dịch", title: "Kho truyện & Biên tập Song ngữ" },
-  { key: "translate", tab: "translateTab", panel: "translatePanel", eyebrow: "Pipeline Dịch thuật", title: "Tiến trình Dịch AI" },
-  { key: "audio", tab: "audioTab", panel: "audioPanel", eyebrow: "Sách nói TTS v2", title: "Quản lý Audio Truyện" },
-  { key: "crawler", tab: "crawlerTab", panel: "crawlerForm", eyebrow: "Thu thập Nguồn truyện", title: "Crawler Fanqie & Qidian" },
-  { key: "keys", tab: "keysTab", panel: "keysPanel", eyebrow: "Hạ tầng API", title: "Sức khỏe API Keys" },
-  { key: "community", tab: "communityTab", panel: "communityPanel", eyebrow: "Cộng đồng", title: "Bình luận & Cộng đồng" }
+  { key: "overview", tab: "overviewTab", panel: "overviewPanel", eyebrow: "Quản trị", title: "Tổng quan" },
+  { key: "stats", tab: "statsTab", panel: "statsPanel", eyebrow: "Thống kê", title: "Thống kê độc giả" },
+  { key: "users", tab: "usersTab", panel: "usersPanel", eyebrow: "Thành viên", title: "Danh sách thành viên" },
+  { key: "books", tab: "booksTab", panel: "booksPanel", eyebrow: "Kho truyện", title: "Kho truyện & Biên tập" },
+  { key: "translate", tab: "translateTab", panel: "translatePanel", eyebrow: "Dịch thuật", title: "Dịch tự động" },
+  { key: "audio", tab: "audioTab", panel: "audioPanel", eyebrow: "Audio", title: "Audio truyện" },
+  { key: "crawler", tab: "crawlerTab", panel: "crawlerForm", eyebrow: "Nguồn truyện", title: "Crawler" },
+  { key: "keys", tab: "keysTab", panel: "keysPanel", eyebrow: "Hệ thống", title: "API Keys" },
+  { key: "community", tab: "communityTab", panel: "communityPanel", eyebrow: "Cộng đồng", title: "Bình luận" }
 ];
 
 let adminUsersData = [];
@@ -2141,7 +2141,7 @@ async function loadAdminOverview(force = false) {
       renderAdminOverview();
       if (els.overviewUpdated) {
         const now = new Date();
-        els.overviewUpdated.textContent = `Cập nhật lúc ${now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}, Dữ liệu trực tiếp từ Drive, Supabase & Workers`;
+        els.overviewUpdated.textContent = `Cập nhật lúc ${now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
       }
     } catch (error) {
       setStatus(error.message || "Không tải được tổng quan hệ thống.", true);
@@ -2215,8 +2215,8 @@ function renderAdminOverview() {
     const transState = overviewState.translate?.status?.state || overviewState.translate?.state || "idle";
     const isWorking = transState === "running" || activeAudioJobs > 0 || overviewState.crawler?.status?.state === "running";
     els.healthPill.innerHTML = isWorking
-      ? '<span class="pulse-dot"></span><span>Worker đang vận hành</span>'
-      : '<span class="pulse-dot is-idle"></span><span>Hệ thống sẵn sàng</span>';
+      ? '<span class="status-dot is-live"></span><span>Đang chạy tác vụ</span>'
+      : '<span class="status-dot is-idle"></span><span>Ổn định</span>';
   }
 
   renderOverviewTrafficChart();
@@ -2356,15 +2356,17 @@ function renderOverviewTopBooks(topBooks = [], catalogBooks = []) {
     const done = Number(matched?.translatedChapters || 0);
     const transPct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
     const readPct = Math.max(6, Math.round((Number(item.reads || 0) / maxReads) * 100));
-    return `<li class="overview-top-book-item">
-      <span class="top-book-rank rank-${idx + 1}">#${idx + 1}</span>
-      <img class="top-book-cover" src="${escapeHtml(cover)}" alt="" loading="lazy" onerror="this.style.display='none'">
-      <div class="top-book-info">
-        <strong>${escapeHtml(title)}</strong>
-        <small>${total ? `Dịch ${formatCount(done)}/${formatCount(total)} ch (${transPct}%)` : "Kho lưu trữ"}</small>
-        <div class="top-book-bar"><span style="width:${readPct}%"></span></div>
+    return `<li class="clean-rank-row">
+      <span class="clean-rank-num">${idx + 1}</span>
+      <img class="clean-rank-cover" src="${escapeHtml(cover)}" alt="" loading="lazy" onerror="this.style.display='none'">
+      <div class="clean-rank-meta">
+        <strong class="clean-rank-title">${escapeHtml(title)}</strong>
+        <span class="clean-rank-sub">${total ? `Đã dịch ${formatCount(done)}/${formatCount(total)} chương (${transPct}%)` : "Kho lưu trữ"}</span>
       </div>
-      <span class="top-book-reads">${formatCount(item.reads)} lượt</span>
+      <div class="clean-rank-bar-col" aria-hidden="true">
+        <div class="clean-rank-track"><span style="width:${readPct}%"></span></div>
+      </div>
+      <span class="clean-rank-reads">${formatCount(item.reads)}</span>
     </li>`;
   }).join("");
 }
@@ -2400,20 +2402,23 @@ function renderOverviewPipelines() {
     : "Chưa cấu hình API Key dịch thuật.";
 
   const cards = [
-    { title: "Worker Dịch AI", badge: transLabelMap[transState] || transState, tone: transTone, detail: transDetail, tab: "translate" },
-    { title: "Hàng đợi Audio v2", badge: runningAudio.length ? `${runningAudio.length} đang chạy` : "Sẵn sàng", tone: audioTone, detail: audioDetail, tab: "audio" },
-    { title: "Crawler Nguồn", badge: crawlerState === "running" ? "Đang cào" : crawlerState === "queued" ? "Xếp hàng" : "Sẵn sàng", tone: crawlerTone, detail: crawlerDetail, tab: "crawler" },
-    { title: "Cụm API Keys", badge: `${totalKeys} Keys`, tone: keysTone, detail: keysDetail, tab: "keys" }
+    { title: "Dịch tự động", badge: transLabelMap[transState] || transState, tone: transTone, detail: transDetail, tab: "translate" },
+    { title: "Audio truyện", badge: runningAudio.length ? `${runningAudio.length} đang chạy` : "Sẵn sàng", tone: audioTone, detail: audioDetail, tab: "audio" },
+    { title: "Crawler", badge: crawlerState === "running" ? "Đang cào" : crawlerState === "queued" ? "Xếp hàng" : "Sẵn sàng", tone: crawlerTone, detail: crawlerDetail, tab: "crawler" },
+    { title: "API Keys", badge: `${totalKeys} Keys`, tone: keysTone, detail: keysDetail, tab: "keys" }
   ];
 
   els.overviewPipelines.innerHTML = cards.map((card) => `
-    <button type="button" class="pipeline-card" data-jump-tab="${card.tab}">
-      <div class="pipeline-card-head">
-        <strong>${escapeHtml(card.title)}</strong>
-        <span class="pipeline-badge ${card.tone}">${escapeHtml(card.badge)}</span>
+    <button type="button" class="ops-row" data-jump-tab="${card.tab}">
+      <span class="status-dot ${card.tone}" aria-hidden="true"></span>
+      <div class="ops-row-body">
+        <div class="ops-row-top">
+          <strong>${escapeHtml(card.title)}</strong>
+          <span class="ops-row-state ${card.tone}">${escapeHtml(card.badge)}</span>
+        </div>
+        <p>${escapeHtml(card.detail)}</p>
       </div>
-      <p>${escapeHtml(card.detail)}</p>
-      <span class="pipeline-cta">Mở quản lý →</span>
+      <svg class="ops-row-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
     </button>
   `).join("");
 }

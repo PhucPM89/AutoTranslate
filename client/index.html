@@ -728,9 +728,9 @@
           <div class="admin-sidebar-brand">
             <div class="admin-brand-mark">
               <span class="brand-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5A3.5 3.5 0 0 1 6.5 2H11a3 3 0 0 1 3 3v15a3 3 0 0 0-3-3H3Z"></path><path d="M21 5.5A3.5 3.5 0 0 0 17.5 2H14v18a3 3 0 0 1 3-3h4Z"></path></svg></span>
-              <div>
-                <strong>TRẠM CHỮ</strong>
-                <span class="admin-console-pill">ADMIN CONSOLE</span>
+              <div class="admin-brand-text">
+                <strong>Trạm Chữ</strong>
+                <span>Quản trị</span>
               </div>
             </div>
             <button id="adminSidebarClose" class="icon-button admin-sidebar-close" type="button" aria-label="Đóng menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
@@ -738,50 +738,51 @@
 
           <nav id="adminTabs" class="admin-sidebar-nav" role="tablist" aria-label="Khu vực quản trị" hidden>
             <div class="admin-nav-group">
-              <span class="admin-nav-group-label">Phân tích &amp; Điều hành</span>
               <button id="adminOverviewTab" class="admin-tab admin-nav-item active" type="button" role="tab" aria-selected="true" aria-controls="adminOverviewPanel">
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>
-                <span>Tổng quan Dashboard</span>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+                <span>Tổng quan</span>
               </button>
               <button id="adminStatsTab" class="admin-tab admin-nav-item" type="button" role="tab" aria-selected="false" aria-controls="adminStatsPanel">
                 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="M7 15v3M12 9v9M17 12v6"></path></svg>
-                <span>Số liệu độc giả</span>
+                <span>Thống kê độc giả</span>
               </button>
               <button id="adminUsersTab" class="admin-tab admin-nav-item" type="button" role="tab" aria-selected="false" aria-controls="adminUsersPanel">
                 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                <span>Người dùng &amp; Tu Vi</span>
+                <span>Thành viên</span>
               </button>
             </div>
 
+            <div class="admin-nav-divider" aria-hidden="true"></div>
+
             <div class="admin-nav-group">
-              <span class="admin-nav-group-label">Nội dung &amp; Pipeline AI</span>
               <button id="adminBooksTab" class="admin-tab admin-nav-item" type="button" role="tab" aria-selected="false" aria-controls="adminBooksPanel">
                 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path><path d="M6 6h10M6 10h10"></path></svg>
-                <span>Kho truyện &amp; Biên tập</span>
+                <span>Kho truyện</span>
               </button>
               <button id="adminTranslateTab" class="admin-tab admin-nav-item" type="button" role="tab" aria-selected="false" aria-controls="adminTranslatePanel">
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                <span>Tiến trình Dịch AI</span>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>
+                <span>Dịch tự động</span>
               </button>
               <button id="adminAudioTab" class="admin-tab admin-nav-item" type="button" role="tab" aria-selected="false" aria-controls="adminAudioPanel">
                 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
-                <span>Audio truyện v2</span>
+                <span>Audio truyện</span>
               </button>
               <button id="adminCrawlerTab" class="admin-tab admin-nav-item" type="button" role="tab" aria-selected="false" aria-controls="adminCrawlerForm">
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path><circle cx="12" cy="12" r="4"></circle></svg>
-                <span>Crawler Nguồn</span>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"></path></svg>
+                <span>Crawler</span>
               </button>
             </div>
 
+            <div class="admin-nav-divider" aria-hidden="true"></div>
+
             <div class="admin-nav-group">
-              <span class="admin-nav-group-label">Hệ thống &amp; Công cụ</span>
               <button id="adminKeysTab" class="admin-tab admin-nav-item" type="button" role="tab" aria-selected="false" aria-controls="adminKeysPanel">
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
-                <span id="adminKeysTabTitle">Sức khỏe API Keys</span>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"></circle><path d="m21 2-9.6 9.6"></path><path d="m15.5 7.5 3 3L22 7l-3-3"></path></svg>
+                <span id="adminKeysTabTitle">API Keys</span>
               </button>
               <button id="adminOpenEpubStudio" class="admin-nav-item admin-nav-external" type="button">
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"></path></svg>
-                <span>VIP Dịch EPUB</span>
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                <span>Dịch EPUB</span>
               </button>
             </div>
           </nav>
@@ -798,14 +799,8 @@
               </div>
             </div>
             <div class="admin-sidebar-footer-actions">
-              <button id="adminClose" class="secondary-action admin-footer-btn" type="button" title="Xem giao diện độc giả">
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                <span>Xem trang Độc giả</span>
-              </button>
-              <button id="adminLogout" class="ghost-action admin-footer-btn admin-logout-btn" type="button" title="Đăng xuất quản trị" hidden>
-                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
-                <span>Đăng xuất</span>
-              </button>
+              <button id="adminClose" class="admin-footer-link" type="button" title="Mở giao diện độc giả">Xem trang độc giả</button>
+              <button id="adminLogout" class="admin-footer-link is-danger" type="button" title="Đăng xuất" hidden>Đăng xuất</button>
             </div>
           </div>
         </aside>
@@ -816,17 +811,21 @@
               <button id="adminMobileMenuBtn" class="icon-button admin-mobile-menu-btn" type="button" aria-label="Mở menu quản trị">
                 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
               </button>
-              <div>
-                <p id="adminTopEyebrow" class="eyebrow">Điều hành hệ thống</p>
-                <h2 id="adminTitle">Tổng quan Dashboard</h2>
+              <div class="admin-topbar-heading">
+                <span id="adminTopEyebrow" class="sr-only">Quản trị</span>
+                <h2 id="adminTitle">Tổng quan</h2>
+                <span id="adminSystemHealthPill" class="admin-health-inline" title="Trạng thái hệ thống">
+                  <span class="status-dot"></span>
+                  <span>Trực tuyến</span>
+                </span>
               </div>
             </div>
             <div class="admin-topbar-right">
-              <span id="adminSystemHealthPill" class="admin-health-pill" title="Trạng thái kết nối hệ thống">
-                <span class="pulse-dot"></span>
-                <span>Hệ thống trực tuyến</span>
-              </span>
-              <button id="adminQuickAddBookBtn" class="primary-action admin-topbar-cta" type="button">
+              <button id="adminOverviewRefresh" class="admin-btn-subtle" type="button" title="Cập nhật dữ liệu">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v6h-6M4 18v-6h6"></path><path d="M18.49 9A7 7 0 0 0 5.64 6.64L4 9M20 15l-1.64 2.36A7 7 0 0 1 5.51 15"></path></svg>
+                <span>Làm mới</span>
+              </button>
+              <button id="adminQuickAddBookBtn" class="admin-btn-primary" type="button">
                 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 <span>Thêm truyện</span>
               </button>
@@ -840,133 +839,106 @@
           <p id="adminStatus" class="admin-status" role="status" aria-live="polite"></p>
 
           <div class="admin-content-scroll">
-            <!-- 0. Executive Overview Dashboard -->
-            <section id="adminOverviewPanel" class="admin-overview-panel" aria-labelledby="adminOverviewHeading">
-              <div class="admin-overview-hero">
-                <div>
-                  <p class="eyebrow">Báo cáo Điều hành Thời gian thực</p>
-                  <h3 id="adminOverviewHeading">Toàn cảnh Trạm Chữ</h3>
-                  <p id="adminOverviewUpdated" class="admin-overview-sub">Đang tổng hợp số liệu từ kho truyện, độc giả và hệ thống AI...</p>
+            <!-- 0. Clean Editorial Operations Overview -->
+            <section id="adminOverviewPanel" class="admin-overview-panel" aria-labelledby="adminTitle">
+              <div class="overview-meta-bar">
+                <span id="adminOverviewUpdated" class="overview-updated-text">Đang tải dữ liệu...</span>
+              </div>
+
+              <!-- Unified Hairline Metric Strip (6 metrics, zero rainbow borders or icon boxes) -->
+              <div id="overviewKpiGrid" class="metric-strip">
+                <div class="metric-cell">
+                  <span class="metric-label">Đầu truyện</span>
+                  <strong id="kpiTotalBooks" class="metric-value">—</strong>
+                  <small id="kpiBooksSub" class="metric-sub">Đang tải...</small>
                 </div>
-                <div class="admin-overview-hero-actions">
-                  <button id="adminOverviewRefresh" class="secondary-action" type="button">
-                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v6h-6M4 18v-6h6"></path><path d="M18.49 9A7 7 0 0 0 5.64 6.64L4 9M20 15l-1.64 2.36A7 7 0 0 1 5.51 15"></path></svg>
-                    <span>Cập nhật số liệu</span>
-                  </button>
+                <div class="metric-cell">
+                  <span class="metric-label">Chương đã dịch</span>
+                  <strong id="kpiTranslatedChapters" class="metric-value">—</strong>
+                  <small id="kpiTranslateSub" class="metric-sub">Đang tải...</small>
+                  <div class="metric-bar"><span id="kpiTranslateBar" style="width:0%"></span></div>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Độc giả (30 ngày)</span>
+                  <strong id="kpiReaders30d" class="metric-value">—</strong>
+                  <small id="kpiReadersSub" class="metric-sub">Đang tải...</small>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Lượt đọc (30 ngày)</span>
+                  <strong id="kpiReads30d" class="metric-value">—</strong>
+                  <small id="kpiReadsSub" class="metric-sub">Đang tải...</small>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Thành viên</span>
+                  <strong id="kpiUsersTotal" class="metric-value">—</strong>
+                  <small id="kpiUsersSub" class="metric-sub">Đang tải...</small>
+                </div>
+                <div class="metric-cell">
+                  <span class="metric-label">Hạ tầng</span>
+                  <strong id="kpiInfraStatus" class="metric-value">—</strong>
+                  <small id="kpiInfraSub" class="metric-sub">Đang tải...</small>
                 </div>
               </div>
 
-              <!-- Executive KPI Strip -->
-              <div id="overviewKpiGrid" class="overview-kpi-grid">
-                <article class="kpi-card kpi-amber">
-                  <div class="kpi-card-head">
-                    <span class="kpi-label">Kho truyện thư viện</span>
-                    <span class="kpi-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path></svg></span>
-                  </div>
-                  <strong id="kpiTotalBooks" class="kpi-value">—</strong>
-                  <small id="kpiBooksSub" class="kpi-sub">Đang tải...</small>
-                </article>
-                <article class="kpi-card kpi-emerald">
-                  <div class="kpi-card-head">
-                    <span class="kpi-label">Chương đã dịch AI</span>
-                    <span class="kpi-icon"><svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></span>
-                  </div>
-                  <strong id="kpiTranslatedChapters" class="kpi-value">—</strong>
-                  <small id="kpiTranslateSub" class="kpi-sub">Đang tải...</small>
-                  <div class="kpi-progress-track"><span id="kpiTranslateBar" style="width:0%"></span></div>
-                </article>
-                <article class="kpi-card kpi-sky">
-                  <div class="kpi-card-head">
-                    <span class="kpi-label">Độc giả 30 ngày</span>
-                    <span class="kpi-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
-                  </div>
-                  <strong id="kpiReaders30d" class="kpi-value">—</strong>
-                  <small id="kpiReadersSub" class="kpi-sub">Đang tải...</small>
-                </article>
-                <article class="kpi-card kpi-violet">
-                  <div class="kpi-card-head">
-                    <span class="kpi-label">Lượt đọc 30 ngày</span>
-                    <span class="kpi-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v18h18"></path><path d="m7 14 4-4 3 3 5-6"></path></svg></span>
-                  </div>
-                  <strong id="kpiReads30d" class="kpi-value">—</strong>
-                  <small id="kpiReadsSub" class="kpi-sub">Đang tải...</small>
-                </article>
-                <article class="kpi-card kpi-rose">
-                  <div class="kpi-card-head">
-                    <span class="kpi-label">Thành viên &amp; Tủ truyện</span>
-                    <span class="kpi-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></span>
-                  </div>
-                  <strong id="kpiUsersTotal" class="kpi-value">—</strong>
-                  <small id="kpiUsersSub" class="kpi-sub">Đang tải...</small>
-                </article>
-                <article class="kpi-card kpi-teal">
-                  <div class="kpi-card-head">
-                    <span class="kpi-label">Audio v2 &amp; API Keys</span>
-                    <span class="kpi-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg></span>
-                  </div>
-                  <strong id="kpiInfraStatus" class="kpi-value">—</strong>
-                  <small id="kpiInfraSub" class="kpi-sub">Đang tải...</small>
-                </article>
-              </div>
+              <!-- 2-Column Asymmetric Workspace: Left (Chart + Top Books Table) | Right (Operations + Genres) -->
+              <div class="overview-workspace-grid">
+                <div class="overview-col-primary">
+                  <section class="panel-box">
+                    <div class="panel-box-head">
+                      <div>
+                        <h4>Lưu lượng đọc</h4>
+                        <small id="overviewTrafficCaption">Thống kê phiên độc giả và lượt đọc theo ngày</small>
+                      </div>
+                      <div class="segmented-control" role="group" aria-label="Chọn khoảng thời gian">
+                        <button type="button" class="range-btn" data-overview-range="7">7 ngày</button>
+                        <button type="button" class="range-btn active" data-overview-range="14">14 ngày</button>
+                        <button type="button" class="range-btn" data-overview-range="30">30 ngày</button>
+                      </div>
+                    </div>
+                    <div id="overviewTrafficChart" class="overview-chart-canvas">
+                      <p class="stats-empty">Đang tải biểu đồ...</p>
+                    </div>
+                    <div class="overview-chart-legend">
+                      <span class="legend-item"><i class="legend-swatch swatch-reads"></i>Lượt đọc chương</span>
+                      <span class="legend-item"><i class="legend-swatch swatch-readers"></i>Độc giả</span>
+                    </div>
+                  </section>
 
-              <!-- Charts Row -->
-              <div class="overview-charts-grid">
-                <article class="overview-card overview-card-wide">
-                  <div class="overview-card-head">
-                    <div>
-                      <h4>Xu hướng Độc giả &amp; Lượt đọc chương</h4>
-                      <small id="overviewTrafficCaption">Số liệu thực tế từ hệ thống ghi nhận phiên đọc</small>
+                  <section class="panel-box">
+                    <div class="panel-box-head">
+                      <div>
+                        <h4>Truyện đọc nhiều nhất</h4>
+                        <small>Xếp hạng theo tổng lượt đọc thực tế</small>
+                      </div>
+                      <button type="button" class="panel-link-btn" data-jump-tab="stats">Xem tất cả</button>
                     </div>
-                    <div class="overview-range-switch" role="group" aria-label="Chọn khoảng thời gian">
-                      <button type="button" class="range-btn" data-overview-range="7">7 ngày</button>
-                      <button type="button" class="range-btn active" data-overview-range="14">14 ngày</button>
-                      <button type="button" class="range-btn" data-overview-range="30">30 ngày</button>
-                    </div>
-                  </div>
-                  <div id="overviewTrafficChart" class="overview-chart-canvas">
-                    <p class="stats-empty">Đang dựng biểu đồ...</p>
-                  </div>
-                  <div class="overview-chart-legend">
-                    <span class="legend-item"><i class="legend-dot dot-reads"></i>Lượt đọc chương</span>
-                    <span class="legend-item"><i class="legend-dot dot-readers"></i>Độc giả (Unique Sessions)</span>
-                  </div>
-                </article>
+                    <ol id="overviewTopBooks" class="clean-rank-list"></ol>
+                  </section>
+                </div>
 
-                <article class="overview-card">
-                  <div class="overview-card-head">
-                    <div>
-                      <h4>Phân bổ Thể loại &amp; Độ phủ Dịch</h4>
-                      <small>Tỷ trọng đầu truyện và mức độ hoàn thiện</small>
+                <div class="overview-col-secondary">
+                  <section class="panel-box">
+                    <div class="panel-box-head">
+                      <div>
+                        <h4>Trạng thái vận hành</h4>
+                        <small>Dịch vụ nền và tài nguyên hệ thống</small>
+                      </div>
                     </div>
-                  </div>
-                  <div id="overviewGenreBreakdown" class="overview-genre-list">
-                    <p class="stats-empty">Đang tính toán...</p>
-                  </div>
-                </article>
-              </div>
+                    <div id="overviewPipelines" class="ops-list"></div>
+                  </section>
 
-              <!-- Operations & Leaderboard Row -->
-              <div class="overview-ops-grid">
-                <article class="overview-card">
-                  <div class="overview-card-head">
-                    <div>
-                      <h4>Top Truyện được đọc nhiều nhất</h4>
-                      <small>Xếp hạng theo tổng lượt đọc thực tế</small>
+                  <section class="panel-box">
+                    <div class="panel-box-head">
+                      <div>
+                        <h4>Phân bổ thể loại</h4>
+                        <small>Số đầu truyện và tỷ lệ dịch</small>
+                      </div>
                     </div>
-                    <button type="button" class="ghost-action overview-link-btn" data-jump-tab="stats">Xem chi tiết →</button>
-                  </div>
-                  <ol id="overviewTopBooks" class="overview-top-books"></ol>
-                </article>
-
-                <article class="overview-card">
-                  <div class="overview-card-head">
-                    <div>
-                      <h4>Tình trạng Pipeline Hệ thống</h4>
-                      <small>Giám sát trực tiếp các worker tự động</small>
+                    <div id="overviewGenreBreakdown" class="overview-genre-list">
+                      <p class="stats-empty">Đang tính toán...</p>
                     </div>
-                  </div>
-                  <div id="overviewPipelines" class="overview-pipelines-grid"></div>
-                </article>
+                  </section>
+                </div>
               </div>
             </section>
 
