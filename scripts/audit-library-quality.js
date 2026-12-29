@@ -38,8 +38,8 @@ const FIX_DETERMINISTIC = hasFlag("--fix-deterministic");
 const UPLOAD_REPORT = !hasFlag("--no-upload");
 const CONCURRENCY = Math.max(1, Math.min(12, Number(getArg("--concurrency", "6"))));
 const MIN_INTERVAL_MS = Math.max(50, Number(getArg("--interval-ms", "95"))); // ~10 QPS polite cap
-const REPORT_PATH = path.join(ROOT, "data", "qa-audit-report.json");
-const DRIVE_REPORT_KEY = "jobs/qa-audit-report.json";
+const REPORT_PATH = getArg("--out", ONLY_BOOK ? path.join(ROOT, "data", `qa-audit-${ONLY_BOOK}.json`) : path.join(ROOT, "data", "qa-audit-report.json"));
+const DRIVE_REPORT_KEY = ONLY_BOOK ? `jobs/qa-audit-${ONLY_BOOK}.json` : "jobs/qa-audit-report.json";
 
 const DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files";
 const DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
@@ -88,6 +88,7 @@ async function driveFetch(url, options = {}, retries = 5) {
     try {
       const res = await fetch(url, {
         ...options,
+        signal: AbortSignal.timeout(25_000),
         headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) }
       });
       if (res.status === 429 || (res.status === 403 && attempt < retries) || res.status >= 500) {
@@ -460,7 +461,7 @@ async function main() {
         });
       }
 
-      if (bookSummary.scanned % 250 === 0) {
+      if (bookSummary.scanned % 100 === 0) {
         console.log(
           `  [${bookId}] ${bookSummary.scanned}/${allChNums.length} scanned | critical=${bookSummary.criticalNeedsAi} | det=${bookSummary.deterministicFound} (fixed=${bookSummary.deterministicFixed})`
         );
