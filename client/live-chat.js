@@ -131,8 +131,8 @@ function ensureDrawerDom() {
       <div class="lc-composer-foot">
         <span id="lcCharCount" class="lc-char-count">0/${MAX_MESSAGE_LENGTH}</span>
         <label id="lcAdminPostToggle" class="lc-admin-toggle" hidden>
-          <input id="lcPostAsAdmin" type="checkbox">
-          <span>Gửi dưới tên Quản trị</span>
+          <input id="lcPostAsAdmin" type="checkbox" checked>
+          <span>Gửi dưới tên Trạm Chữ (Quản trị)</span>
         </label>
       </div>
     </div>
@@ -189,7 +189,7 @@ function ensureDrawerDom() {
     const user = getAuthUser();
     if (user && len > 0 && now - lastTypingBroadcastAt > 2500) {
       lastTypingBroadcastAt = now;
-      const name = user.fullName || user.email?.split("@")[0] || "Độc giả";
+      const name = isAdminMode ? "Trạm Chữ" : (user.fullName || user.email?.split("@")[0] || "Độc giả");
       realtimeClient?.sendTyping?.(name);
     }
   });
@@ -336,8 +336,8 @@ function renderMessages({ stickToBottom = false } = {}) {
   const meId = getAuthUser()?.id || "";
   listEl.innerHTML = messages.map((msg) => {
     const isMine = Boolean(meId && msg.user_id === meId);
-    const initial = String(msg.author_name || "Đ").trim().charAt(0).toUpperCase();
-    const avatar = safeAvatarUrl(msg.avatar_url);
+    const initial = msg.is_admin ? "TC" : String(msg.author_name || "Đ").trim().charAt(0).toUpperCase();
+    const avatar = msg.is_admin ? "" : safeAvatarUrl(msg.avatar_url);
     const avatarHtml = avatar
       ? `<img class="lc-avatar-img" src="${escapeHtml(avatar)}" alt="" loading="lazy">`
       : `<span class="lc-avatar-fallback" aria-hidden="true">${escapeHtml(initial)}</span>`;
@@ -364,7 +364,7 @@ function renderMessages({ stickToBottom = false } = {}) {
     if (isAdminMode) {
       actions.push(`<button type="button" class="lc-msg-act" data-act="${msg.is_pinned ? "unpin" : "pin"}" data-id="${escapeHtml(msg.id)}">${msg.is_pinned ? "Bỏ ghim" : "Ghim"}</button>`);
       actions.push(`<button type="button" class="lc-msg-act is-danger" data-act="admin-delete" data-id="${escapeHtml(msg.id)}">Xóa</button>`);
-      if (!isMine && msg.user_id) {
+      if (!isMine && !msg.is_admin && msg.user_id) {
         actions.push(`<button type="button" class="lc-msg-act is-danger" data-act="admin-ban" data-uid="${escapeHtml(msg.user_id)}" data-author="${escapeHtml(msg.author_name)}">Khóa 24h</button>`);
       }
     }
@@ -449,8 +449,12 @@ function connectRealtime(roomId) {
 
   const session = getAuthSession();
   const user = getAuthUser();
-  const presenceKey = user?.id || `guest-${Math.random().toString(36).slice(2, 10)}`;
-  const presenceName = user?.fullName || user?.email?.split("@")[0] || "Khách";
+  const presenceKey = isAdminMode
+    ? "admin-staff"
+    : (user?.id || `guest-${Math.random().toString(36).slice(2, 10)}`);
+  const presenceName = isAdminMode
+    ? "Trạm Chữ"
+    : (user?.fullName || user?.email?.split("@")[0] || "Khách");
 
   realtimeClient = createRealtimeRoomClient({
     supabaseUrl: host.supabaseUrl,
@@ -563,8 +567,8 @@ async function handleSendSubmit(event) {
       const ok = await runAdminModeration({
         action: "announce",
         content,
-        authorName: user.fullName || "Quản trị viên",
-        avatarUrl: user.avatarUrl || "",
+        authorName: "Trạm Chữ",
+        avatarUrl: "",
         replyTo: replyTarget,
         bookRef: attachedBookRef
       });
@@ -700,7 +704,7 @@ export async function openLiveChat(options = {}) {
 
   renderComposerAuth();
   renderComposerContext();
-  checkAdminPrivilege();
+  await checkAdminPrivilege();
   await switchRoom(preferredRoom);
 }
 
@@ -723,11 +727,11 @@ export function mountLiveChat(options = {}) {
   host = options;
   if (!mounted) {
     mounted = true;
-    host.authClient?.subscribe?.(() => {
+    host.authClient?.subscribe?.(async () => {
       if (drawerEl) {
         renderComposerAuth();
         if (isOpen) {
-          checkAdminPrivilege();
+          await checkAdminPrivilege();
           connectRealtime(activeRoomId);
         }
       }

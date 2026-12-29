@@ -3094,7 +3094,7 @@ async function handleAdminChatAnnounce(event) {
   if (!content) return;
   if (els.chatAnnounceBtn) els.chatAnnounceBtn.disabled = true;
   try {
-    const user = adminHost.authClient?.getUser?.() || {};
+    // Admin announcements always use the brand alias to protect owner PII.
     await requestJson("/api/admin/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -3103,8 +3103,8 @@ async function handleAdminChatAnnounce(event) {
         roomId: "global",
         content,
         pin: Boolean(els.chatAnnouncePin?.checked),
-        authorName: user.fullName || "Quản trị viên",
-        avatarUrl: user.avatarUrl || ""
+        authorName: "Trạm Chữ",
+        avatarUrl: ""
       })
     });
     if (els.chatAnnounceInput) els.chatAnnounceInput.value = "";

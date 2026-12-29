@@ -1721,8 +1721,8 @@ async function handleAdminChat({ request, env, url }) {
     const row = {
       room_id: roomId,
       user_id: "00000000-0000-0000-0000-000000000001",
-      author_name: String(body?.authorName || "Quản trị viên").trim().slice(0, 60),
-      avatar_url: /^https:\/\//.test(String(body?.avatarUrl || "")) ? String(body.avatarUrl).slice(0, 980) : "",
+      author_name: "Trạm Chữ",
+      avatar_url: "",
       content,
       is_admin: true,
       is_pinned: Boolean(body?.pin)
