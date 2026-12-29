@@ -1831,7 +1831,7 @@ function renderTranslateStatus(status = {}) {
   }
   if (els.transDailyScannedTbody) {
     if (!scannedList.length) {
-      els.transDailyScannedTbody.innerHTML = '<tr><td colspan="4" class="stats-empty">Chưa có dữ liệu quét trong phiên hôm nay.</td></tr>';
+      els.transDailyScannedTbody.innerHTML = '<tr><td colspan="5" class="stats-empty">Chưa có dữ liệu quét trong phiên hôm nay.</td></tr>';
     } else {
       els.transDailyScannedTbody.innerHTML = "";
       scannedList.forEach((b) => {
@@ -3062,11 +3062,11 @@ function renderAdminUsers(users) {
       ? `<img class="user-avatar-img" src="${escapeHtml(user.avatarUrl)}" alt="" loading="lazy">`
       : `<span class="user-avatar-initial">${escapeHtml(initial)}</span>`;
 
-    const lastActiveFormatted = user.lastActiveAt ? formatRelativeTime(user.lastActiveAt) : "Chưa rõ";
-    const joinedFormatted = user.createdAt ? new Date(user.createdAt).toLocaleDateString("vi-VN") : "—";
-    const googleBadge = !user.isGuest
-      ? `<span class="user-auth-badge google" title="Đã liên kết tài khoản Google">Google</span>`
-      : `<span class="user-auth-badge guest" title="Chưa liên kết tài khoản">Ẩn danh</span>`;
+    const lastActiveFormatted = user.lastActiveAt ? formatRelativeTime(user.lastActiveAt) : "Chưa có hoạt động";
+    const lastActiveFull = user.lastActiveAt ? new Date(user.lastActiveAt).toLocaleString("vi-VN") : "";
+    const joinedDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString("vi-VN") : "—";
+    const joinedTime = user.createdAt ? new Date(user.createdAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "";
+    const googleBadge = `<span class="user-auth-badge google" title="Đã đăng nhập Google">Google</span>`;
 
     return `
       <tr class="user-table-row">
@@ -3088,8 +3088,14 @@ function renderAdminUsers(users) {
         </td>
         <td>
           <div class="user-time-cell">
+            <span class="user-last-active">${escapeHtml(joinedDate)}</span>
+            ${joinedTime ? `<small class="user-joined-date">${escapeHtml(joinedTime)}</small>` : ""}
+          </div>
+        </td>
+        <td>
+          <div class="user-time-cell" title="${escapeHtml(lastActiveFull)}">
             <span class="user-last-active">${escapeHtml(lastActiveFormatted)}</span>
-            <small class="user-joined-date">Gia nhập: ${escapeHtml(joinedFormatted)}</small>
+            ${lastActiveFull ? `<small class="user-joined-date">${escapeHtml(lastActiveFull)}</small>` : ""}
           </div>
         </td>
       </tr>

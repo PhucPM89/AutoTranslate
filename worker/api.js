@@ -1553,7 +1553,12 @@ async function handleAdminUsers({ request, env }) {
     const avatarUrl = meta.avatar_url || meta.picture || p.avatar_url || "";
     const displayName = fullName || email.split("@")[0] || "Người dùng";
     const chaptersRead = Number(p.chapters_read) || 0;
-    const lastActive = u.last_sign_in_at || p.updated_at || u.created_at;
+    const activityCandidates = [u.last_sign_in_at, p.updated_at]
+      .filter(Boolean)
+      .map((ts) => ({ ts, ms: new Date(ts).getTime() }))
+      .filter((entry) => Number.isFinite(entry.ms))
+      .sort((a, b) => b.ms - a.ms);
+    const lastActive = activityCandidates.length ? activityCandidates[0].ts : null;
     const isRecentlyActive = lastActive && new Date(lastActive).getTime() > sevenDaysAgo;
     if (isRecentlyActive) active7DaysCount++;
 
