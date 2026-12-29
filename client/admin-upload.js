@@ -241,6 +241,12 @@ const els = {
   booksSearch: document.getElementById("adminBooksSearch"),
   addBookBtn: document.getElementById("adminAddBookBtn"),
   booksTbody: document.getElementById("adminBooksTbody"),
+  booksPagination: document.getElementById("adminBooksPagination"),
+  booksPageSummary: document.getElementById("adminBooksPageSummary"),
+  booksPageSize: document.getElementById("adminBooksPageSize"),
+  booksPrevPage: document.getElementById("adminBooksPrevPage"),
+  booksNextPage: document.getElementById("adminBooksNextPage"),
+  booksPageNumbers: document.getElementById("adminBooksPageNumbers"),
   bilingualView: document.getElementById("adminBilingualView"),
   bilingualBackBtn: document.getElementById("adminBilingualBackBtn"),
   bilingualBookTitle: document.getElementById("adminBilingualBookTitle"),
@@ -503,7 +509,18 @@ export function mountAdmin(options = {}) {
     els.uploadForm?.addEventListener("submit", submitBook);
     els.crawlerForm?.addEventListener("submit", (event) => event.preventDefault());
     els.booksTab?.addEventListener("click", () => selectAdminTab("books"));
-    els.booksSearch?.addEventListener("input", renderAdminBooksCatalog);
+    els.booksSearch?.addEventListener("input", () => {
+      adminBooksPagination.page = 1;
+      renderAdminBooksCatalog();
+    });
+    els.booksPageSize?.addEventListener("change", () => {
+      const nextSize = Number(els.booksPageSize.value) || 15;
+      adminBooksPagination.pageSize = nextSize;
+      adminBooksPagination.page = 1;
+      renderAdminBooksCatalog();
+    });
+    els.booksPrevPage?.addEventListener("click", () => goToAdminBooksPage(adminBooksPagination.page - 1));
+    els.booksNextPage?.addEventListener("click", () => goToAdminBooksPage(adminBooksPagination.page + 1));
     els.addBookBtn?.addEventListener("click", openUploadDialog);
     els.uploadClose?.addEventListener("click", closeUploadDialog);
     els.uploadCancel?.addEventListener("click", closeUploadDialog);
@@ -4105,6 +4122,66 @@ const bilingualState = {
   isSaving: false
 };
 
+const adminBooksPagination = {
+  page: 1,
+  pageSize: 15
+};
+
+function goToAdminBooksPage(nextPage) {
+  adminBooksPagination.page = Math.max(1, Number(nextPage) || 1);
+  renderAdminBooksCatalog();
+  els.booksListView?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function buildPageList(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("...");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push("...");
+  pages.push(total);
+  return pages;
+}
+
+function renderAdminBooksPagination(totalItems, startIndex, endIndex, totalPages) {
+  if (!els.booksPagination) return;
+  if (totalItems === 0) {
+    els.booksPagination.hidden = true;
+    return;
+  }
+  els.booksPagination.hidden = false;
+  if (els.booksPageSummary) {
+    els.booksPageSummary.textContent = `Hiển thị ${startIndex + 1}-${endIndex} / ${totalItems.toLocaleString("vi-VN")} truyện`;
+  }
+  if (els.booksPrevPage) els.booksPrevPage.disabled = adminBooksPagination.page <= 1;
+  if (els.booksNextPage) els.booksNextPage.disabled = adminBooksPagination.page >= totalPages;
+
+  if (els.booksPageNumbers) {
+    const frag = document.createDocumentFragment();
+    buildPageList(adminBooksPagination.page, totalPages).forEach((entry) => {
+      if (entry === "...") {
+        const dots = document.createElement("span");
+        dots.className = "admin-page-ellipsis";
+        dots.textContent = "...";
+        frag.appendChild(dots);
+        return;
+      }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "admin-page-btn" + (entry === adminBooksPagination.page ? " is-active" : "");
+      btn.textContent = String(entry);
+      if (entry === adminBooksPagination.page) btn.setAttribute("aria-current", "page");
+      btn.addEventListener("click", () => goToAdminBooksPage(entry));
+      frag.appendChild(btn);
+    });
+    els.booksPageNumbers.replaceChildren(frag);
+  }
+}
+
 function renderAdminBooksCatalog() {
   if (!els.booksTbody) return;
   const books = adminCatalog.books || [];
@@ -4120,12 +4197,22 @@ function renderAdminBooksCatalog() {
 
   if (!filtered.length) {
     els.booksTbody.innerHTML = '<tr><td colspan="6" class="stats-empty">' + (query ? 'Không tìm thấy truyện phù hợp.' : 'Chưa có truyện nào trong thư viện.') + '</td></tr>';
+    renderAdminBooksPagination(0, 0, 0, 1);
     return;
   }
 
+  const pageSize = Math.max(5, Number(adminBooksPagination.pageSize) || 15);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (adminBooksPagination.page > totalPages) adminBooksPagination.page = totalPages;
+  if (adminBooksPagination.page < 1) adminBooksPagination.page = 1;
+
+  const startIndex = (adminBooksPagination.page - 1) * pageSize;
+  const endIndex = Math.min(filtered.length, startIndex + pageSize);
+  const pageItems = filtered.slice(startIndex, endIndex);
+
   const fragment = document.createDocumentFragment();
 
-  filtered.forEach((book) => {
+  pageItems.forEach((book) => {
     const tr = document.createElement("tr");
 
     // 1. Cover
@@ -4147,7 +4234,7 @@ function renderAdminBooksCatalog() {
       const featBadge = document.createElement("span");
       featBadge.className = "admin-book-genre-pill";
       featBadge.style.cssText = "background: rgba(245, 158, 11, 0.15); color: #f59e0b; margin-left: 0.4rem; display: inline-block;";
-      featBadge.textContent = "⭐ Nổi bật";
+      featBadge.textContent = "Nổi bật";
       strong.appendChild(featBadge);
     }
     const spanAuthor = document.createElement("span");
@@ -4236,6 +4323,7 @@ function renderAdminBooksCatalog() {
   });
 
   els.booksTbody.replaceChildren(fragment);
+  renderAdminBooksPagination(filtered.length, startIndex, endIndex, totalPages);
 }
 
 async function loadAdminBooksCatalog() {

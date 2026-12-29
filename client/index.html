@@ -970,6 +970,26 @@
               </tbody>
             </table>
           </div>
+
+          <div id="adminBooksPagination" class="admin-pagination" hidden>
+            <div class="admin-pagination-info">
+              <span id="adminBooksPageSummary">Hiển thị 0 truyện</span>
+              <label class="admin-page-size-wrap">
+                <span>Mỗi trang</span>
+                <select id="adminBooksPageSize" aria-label="Số truyện mỗi trang">
+                  <option value="10">10</option>
+                  <option value="15" selected>15</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                </select>
+              </label>
+            </div>
+            <div class="admin-pagination-controls" role="navigation" aria-label="Phân trang kho truyện">
+              <button id="adminBooksPrevPage" class="admin-page-btn" type="button" aria-label="Trang trước">Trước</button>
+              <div id="adminBooksPageNumbers" class="admin-page-numbers"></div>
+              <button id="adminBooksNextPage" class="admin-page-btn" type="button" aria-label="Trang sau">Sau</button>
+            </div>
+          </div>
         </div>
 
         <!-- View 2: Bilingual Side-by-Side QA Editor View -->
