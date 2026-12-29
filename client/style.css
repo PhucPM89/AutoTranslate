@@ -16579,9 +16579,14 @@ body:not(.dark) .spotlight-excerpt {
   border-left-color: var(--accent) !important;
 }
 
+body:not(.dark) .physical-book,
 body:not(.dark) .spotlight-book-cover,
 body:not(.dark) .book-3d-cover {
-  box-shadow: 0 18px 36px rgba(28, 25, 23, 0.2), 0 4px 12px rgba(28, 25, 23, 0.12) !important;
+  box-shadow: -14px 18px 34px rgba(28, 25, 23, 0.22), -4px 8px 14px rgba(28, 25, 23, 0.12) !important;
+}
+
+body:not(.dark) .physical-book:hover {
+  box-shadow: -18px 24px 44px rgba(28, 25, 23, 0.28), -6px 10px 18px rgba(28, 25, 23, 0.14) !important;
 }
 
 body:not(.dark) .book-shadow-cast {
@@ -16726,11 +16731,34 @@ body:not(.dark) .champion-bg-watermark {
   color: rgba(158, 71, 42, 0.055) !important;
 }
 
-body:not(.dark) .champion-rank-pill,
+body:not(.dark) .champion-rank-pill {
+  background: linear-gradient(135deg, #9e472a 0%, #82361d 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 999px !important;
+}
+
+body:not(.dark) .champion-genre-tag {
+  background: rgba(158, 71, 42, 0.09) !important;
+  color: var(--accent-strong) !important;
+  border: 1px solid rgba(158, 71, 42, 0.24) !important;
+  border-radius: 999px !important;
+}
+
 body:not(.dark) .champion-status-pill {
-  background: rgba(28, 25, 23, 0.06) !important;
-  color: var(--text-soft) !important;
-  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+  background: rgba(4, 120, 87, 0.09) !important;
+  color: #047857 !important;
+  border: 1px solid rgba(4, 120, 87, 0.22) !important;
+  border-radius: 999px !important;
+  padding: 0.22rem 0.65rem !important;
+}
+
+body:not(.dark) .champion-quote {
+  border-left-color: rgba(158, 71, 42, 0.45) !important;
+}
+
+body:not(.dark) .champion-author .icon-quill {
+  color: var(--accent) !important;
 }
 
 body:not(.dark) .champion-badge,
@@ -16889,6 +16917,7 @@ body:not(.dark) .genre-pill:hover {
   color: var(--accent) !important;
 }
 
+body:not(.dark) .genre-pill[aria-pressed="true"],
 body:not(.dark) .genre-pill.is-active {
   background: var(--accent) !important;
   color: #ffffff !important;
@@ -17074,14 +17103,9 @@ body:not(.dark) .library-footer button:hover {
 }
 
 /* 1H. Book Detail View (#bookView — Warm Editorial Light Hero) */
-body:not(.dark) .book-view-backdrop {
-  opacity: 0.14 !important;
-  filter: saturate(0.5) blur(18px) !important;
-}
-
+body:not(.dark) .book-view-backdrop,
 body:not(.dark) .book-view-overlay {
-  background:
-    linear-gradient(180deg, rgba(248, 245, 239, 0.72) 0%, rgba(248, 245, 239, 0.92) 68%, var(--bg) 100%) !important;
+  display: none !important;
 }
 
 body:not(.dark) .book-view-hero {
@@ -17148,6 +17172,10 @@ body:not(.dark) .translate-bar-label strong {
 
 body:not(.dark) .translate-bar-track {
   background: rgba(28, 25, 23, 0.1) !important;
+}
+
+body:not(.dark) .translate-bar-fill {
+  background: linear-gradient(90deg, #9e472a 0%, #c86d44 100%) !important;
 }
 
 body:not(.dark) .book-view-translate-state {
