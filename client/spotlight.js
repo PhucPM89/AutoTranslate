@@ -329,9 +329,15 @@ function bindStageInteractions() {
     }
   }
 
+  let cachedRect = null;
+  displayEl.addEventListener("mouseenter", () => {
+    cachedRect = displayEl.getBoundingClientRect();
+  }, { passive: true });
+
   displayEl.addEventListener("mousemove", (e) => {
     isHovered = true;
-    const rect = displayEl.getBoundingClientRect();
+    const rect = cachedRect || (cachedRect = displayEl.getBoundingClientRect());
+    if (!rect.width || !rect.height) return;
     const x = (e.clientX - rect.left) / rect.width - 0.5;
     const y = (e.clientY - rect.top) / rect.height - 0.5;
 
@@ -343,15 +349,16 @@ function bindStageInteractions() {
     }
 
     if (!rafId) rafId = requestAnimationFrame(renderTilt);
-  });
+  }, { passive: true });
 
   displayEl.addEventListener("mouseleave", () => {
     isHovered = false;
+    cachedRect = null;
     targetRotX = 0;
     targetRotY = -6;
     if (sheenEl) sheenEl.style.background = "none";
     if (!rafId) rafId = requestAnimationFrame(renderTilt);
-  });
+  }, { passive: true });
 
   // Clicking the 3D book directly opens reader or detail
   bookEl.addEventListener("click", () => {

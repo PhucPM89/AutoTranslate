@@ -379,32 +379,23 @@ body.font-sans #paperTitle {
    Ambient literary aura
    A quiet, refined background atmosphere that respects reader comfort.
    ========================================================================= */
+/* Static soft ambient aurora: radial gradients are natively smooth, so removing
+   filter:blur(48px) + infinite animation eliminates per-frame full-viewport GPU blur. */
 body::before {
   position: fixed;
   z-index: 0;
-  inset: -25vmax;
+  inset: 0;
   background:
-    radial-gradient(40vmax 40vmax at 18% 12%, rgba(217, 155, 80, 0.1), transparent 62%),
-    radial-gradient(35vmax 35vmax at 82% 8%, rgba(140, 83, 43, 0.08), transparent 60%),
-    radial-gradient(38vmax 38vmax at 62% 88%, rgba(20, 26, 36, 0.75), transparent 62%);
+    radial-gradient(55vmax 55vmax at 18% 12%, rgba(217, 155, 80, 0.09), transparent 68%),
+    radial-gradient(48vmax 48vmax at 82% 8%, rgba(140, 83, 43, 0.07), transparent 66%),
+    radial-gradient(52vmax 52vmax at 62% 88%, rgba(20, 26, 36, 0.65), transparent 68%);
   content: "";
-  filter: blur(48px);
   opacity: 0.85;
   pointer-events: none;
-  animation: aurora-drift 45s ease-in-out infinite alternate;
 }
 
-/* Subtle organic paper texture */
-body::after {
-  position: fixed;
-  z-index: 1;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  content: "";
-  mix-blend-mode: overlay;
-  opacity: 0.04;
-  pointer-events: none;
-}
+/* Removed full-viewport mix-blend-mode:overlay + SVG feTurbulence layer which
+   forced a full-screen GPU framebuffer readback on every scroll pixel. */
 
 body:not(.dark)::before {
   opacity: 0.35;
@@ -919,14 +910,10 @@ body {
   min-height: 70px;
   padding: 0 clamp(1rem, 4vw, 4rem);
   border-bottom: 1px solid var(--border-soft);
-  background: var(--topbar);
-  backdrop-filter: blur(22px) saturate(1.4);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  transform: translate3d(0, 0, 0);
-  -webkit-transform: translate3d(0, 0, 0);
-  will-change: transform;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  background: color-mix(in srgb, var(--topbar) 94%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  contain: layout style;
 }
 
 .library-brand {
@@ -2942,10 +2929,10 @@ button:disabled {
   min-width: 0;
   padding: 0 1.3rem;
   border-bottom: 1px solid var(--border-soft);
-  background: color-mix(in srgb, var(--topbar) 94%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  transform: translate3d(0, 0, 0);
+  background: color-mix(in srgb, var(--topbar) 96%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  contain: layout style;
   -webkit-transform: translate3d(0, 0, 0);
   will-change: transform;
   backface-visibility: hidden;
@@ -7348,11 +7335,11 @@ body.zen-mode #readerView .document-paper {
 
 .sponsor-slot-inner {
   padding: 1.25rem 1.5rem;
-  background: rgba(19, 15, 36, 0.85);
-  backdrop-filter: blur(12px);
+  background: rgba(19, 15, 36, 0.94);
   border-radius: 13px;
   text-align: center;
   border: 1px dashed rgba(168, 85, 247, 0.35);
+  contain: layout style paint;
 }
 
 .sponsor-slot-header {
@@ -13730,19 +13717,16 @@ textarea,
 
 @media (hover: hover) {
   .catalog-grid:hover > .book-card {
-    opacity: 0.78 !important;
-    filter: saturate(0.88) !important;
-    transform: scale(0.985) !important;
-    transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease !important;
+    opacity: 0.84 !important;
+    transition: opacity 0.22s ease, transform 0.22s ease !important;
   }
 
   .catalog-grid > .book-card:hover {
     opacity: 1 !important;
-    filter: saturate(1.05) !important;
-    transform: translateY(-8px) scale(1.02) !important;
+    transform: translateY(-6px) scale(1.015) !important;
     z-index: 5 !important;
     border-color: rgba(217, 155, 80, 0.5) !important;
-    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.75), 0 0 32px var(--world-aura-glow, rgba(217, 155, 80, 0.22)) !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), 0 0 24px var(--world-aura-glow, rgba(217, 155, 80, 0.2)) !important;
   }
 }
 
@@ -13849,8 +13833,8 @@ textarea,
   grid-template-columns: 210px 1fr !important;
   gap: 2rem !important;
   align-items: center !important;
-  backdrop-filter: blur(16px) !important;
-  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  contain: layout style paint !important;
   transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
 }
 
@@ -14082,14 +14066,14 @@ textarea,
 
 /* 2. Contenders Stack (#2 - #6) */
 .rank-contenders-stack {
-  background: rgba(18, 22, 31, 0.75) !important;
+  background: rgba(18, 22, 31, 0.92) !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 20px !important;
   padding: 1.5rem !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 0.65rem !important;
-  backdrop-filter: blur(14px) !important;
+  contain: layout style paint !important;
 }
 
 .contenders-stack-header {
@@ -15227,3 +15211,20 @@ textarea,
   color: var(--muted);
 }
 @media (max-width:640px) { .crawler-manual-search,.crawler-preview-card { grid-template-columns:1fr; } }
+
+
+/* Shift-Left Scroll & Layout Performance: skip layout/paint for offscreen sections */
+.rank-section,
+.catalog-section,
+.site-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+.book-card {
+  contain: layout style;
+}
+
+#translationText p {
+  contain: layout style;
+}

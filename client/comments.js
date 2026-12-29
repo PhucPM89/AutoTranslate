@@ -6,8 +6,9 @@
 const COOLDOWN_SECONDS = 15;
 const LAST_COMMENT_KEY = "epubTranslator.lastCommentTime";
 
-// Memory cache for active chapter comments: Map<chapterIndex, Map<paragraphIndex, Array<Comment>>>
+// Memory cache + single-flight in-flight deduplication for active chapter comments
 const chapterCommentsCache = new Map();
+const inFlightComments = new Map();
 
 async function fetchChapterComments({ supabaseUrl, supabaseKey, bookId, chapterIndex }) {
   if (!supabaseUrl || !supabaseKey || !bookId) return new Map();
@@ -16,34 +17,44 @@ async function fetchChapterComments({ supabaseUrl, supabaseKey, bookId, chapterI
   if (chapterCommentsCache.has(cacheKey)) {
     return chapterCommentsCache.get(cacheKey);
   }
-
-  try {
-    const url = `${supabaseUrl}/rest/v1/paragraph_comments?book_id=eq.${encodeURIComponent(
-      bookId
-    )}&chapter_index=eq.${chapterIndex}&select=id,paragraph_index,author_name,content,created_at,likes_count&order=created_at.asc`;
-
-    const res = await fetch(url, {
-      headers: {
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`
-      }
-    });
-
-    if (!res.ok) return new Map();
-    const comments = (await res.json().catch(() => [])) || [];
-
-    const grouped = new Map();
-    for (const c of comments) {
-      const pIdx = Number(c.paragraph_index);
-      if (!grouped.has(pIdx)) grouped.set(pIdx, []);
-      grouped.get(pIdx).push(c);
-    }
-
-    chapterCommentsCache.set(cacheKey, grouped);
-    return grouped;
-  } catch {
-    return new Map();
+  if (inFlightComments.has(cacheKey)) {
+    return inFlightComments.get(cacheKey);
   }
+
+  const reqPromise = (async () => {
+    try {
+      const url = `${supabaseUrl}/rest/v1/paragraph_comments?book_id=eq.${encodeURIComponent(
+        bookId
+      )}&chapter_index=eq.${chapterIndex}&select=id,paragraph_index,author_name,content,created_at,likes_count&order=created_at.asc`;
+
+      const res = await fetch(url, {
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`
+        }
+      });
+
+      if (!res.ok) return new Map();
+      const comments = (await res.json().catch(() => [])) || [];
+
+      const grouped = new Map();
+      for (const c of comments) {
+        const pIdx = Number(c.paragraph_index);
+        if (!grouped.has(pIdx)) grouped.set(pIdx, []);
+        grouped.get(pIdx).push(c);
+      }
+
+      chapterCommentsCache.set(cacheKey, grouped);
+      return grouped;
+    } catch {
+      return new Map();
+    } finally {
+      inFlightComments.delete(cacheKey);
+    }
+  })();
+
+  inFlightComments.set(cacheKey, reqPromise);
+  return reqPromise;
 }
 
 async function postComment({ supabaseUrl, supabaseKey, accessToken, bookId, chapterIndex, paragraphIndex, authorName, content }) {

@@ -904,17 +904,28 @@ function requestIdle(callback) {
 }
 
 async function loadLibraryManifest() {
+  const cached = readCachedCatalogSnapshot();
+  let appliedCachedHash = "";
+  if (cached && (!cached.savedAt || Date.now() - cached.savedAt < 24 * 60 * 60 * 1000)) {
+    try {
+      appliedCachedHash = JSON.stringify(cached.books.map((b) => [b.id, b.translatedChapters, b.chapterCount, b.updatedAt]));
+      await applyLibraryManifest({ site: cached.site || {}, books: cached.books });
+    } catch {}
+  }
+
   try {
-    // The catalogue snapshot on the CDN, with the bundled /library.json as the
-    // only fallback. There is no server-side catalogue endpoint any more.
     let manifest = await loadCatalogSnapshot();
     if (!manifest) {
       const response = await fetch("/library.json");
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       manifest = await response.json();
     }
-    await applyLibraryManifest(manifest);
+    const freshHash = JSON.stringify((manifest.books || []).map((b) => [b.id, b.translatedChapters, b.chapterCount, b.updatedAt]));
+    if (!appliedCachedHash || freshHash !== appliedCachedHash) {
+      await applyLibraryManifest(manifest);
+    }
   } catch (error) {
+    if (appliedCachedHash) return;
     console.warn("Unable to load the source library.", error);
     els.catalogGrid.innerHTML = "";
     els.catalogEmpty.hidden = false;
@@ -922,26 +933,53 @@ async function loadLibraryManifest() {
   }
 }
 
-// The snapshot stores the same shape the manifest already uses, so the rest of the
-async function loadCatalogSnapshot() {
+const CATALOG_CACHE_KEY = "tramchu.catalogSnapshot.v1";
+
+function readCachedCatalogSnapshot() {
+  try {
+    const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.books) && parsed.books.length > 0) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function writeCachedCatalogSnapshot(snapshot) {
+  try {
+    if (!snapshot || !Array.isArray(snapshot.books) || !snapshot.books.length) return;
+    localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      site: snapshot.site || {},
+      books: snapshot.books
+    }));
+  } catch {}
+}
+
+// The snapshot stores the same shape the manifest already uses. Using a stable
+// URL on normal loads lets Cloudflare Edge Cache (s-maxage=300) serve it in
+// ~40ms instead of triggering a cold 1.3s Google Drive round-trip every visit.
+async function loadCatalogSnapshot({ forceFresh = false } = {}) {
   const urls = [];
-  // The CDN intentionally allows the canonical site only. Local development and
-  // Pages previews go through the same-origin API instead of logging a CORS error
-  // and waiting for a doomed request before falling back.
-  if (READER_CDN_ENABLED && shouldProxyReaderCdn()) urls.push(`/api/catalog?t=${Date.now()}`);
-  else if (READER_CDN_ENABLED && CDN_BASE) urls.push(`${cdnUrl("catalog/latest.json")}?t=${Date.now()}`);
-  if (!urls.some((url) => url.startsWith("/api/catalog"))) urls.push(`/api/catalog?t=${Date.now()}`);
+  const bust = forceFresh ? `?t=${Date.now()}` : "";
+  if (READER_CDN_ENABLED && shouldProxyReaderCdn()) urls.push(`/api/catalog${bust}`);
+  else if (READER_CDN_ENABLED && CDN_BASE) urls.push(`${cdnUrl("catalog/latest.json")}${bust}`);
+  if (!urls.some((url) => url.startsWith("/api/catalog"))) urls.push(`/api/catalog${bust}`);
   urls.push("/library.json");
 
   for (const u of urls) {
     try {
-      const response = await fetch(u, { cache: "no-store" });
+      const response = await fetch(u, forceFresh ? { cache: "no-store" } : undefined);
       if (!response.ok) continue;
       const text = await response.text();
       if (!text || !text.trim().startsWith("{")) continue;
       const snapshot = JSON.parse(text);
       if (snapshot && Array.isArray(snapshot.books) && snapshot.books.length > 0) {
-        return { site: snapshot.site || {}, books: snapshot.books };
+        const normalized = { site: snapshot.site || {}, books: snapshot.books };
+        writeCachedCatalogSnapshot(normalized);
+        return normalized;
       }
     } catch (err) {
       console.warn(`Không đọc được catalog từ ${u}:`, err.message);
@@ -2826,7 +2864,9 @@ function preloadNextChapter(nextIndex) {
   if (typeof state.translations[nextIndex] === "string") return;
 
   const nextChapter = state.chapters[nextIndex];
+  if (nextChapter?._loaded || nextChapter?._preloading) return;
   if (state.mode === "cdn" && state.cdnTemplate && nextChapter) {
+    nextChapter._preloading = true;
     const url = chapterUrlFor({ bookId: bookIdFromState(), revision: revisionFromState(), chapterUrlTemplate: state.cdnTemplate }, nextChapter.chapterNumber);
     fetchCdnOrProxy(url)
       .then((res) => (res.ok ? res.json() : null))
@@ -5168,6 +5208,8 @@ async function openBookFromCdn(book, cover, { startAtFirstChapter = false, targe
 
 // Fetches and renders one chapter. R2 chapter objects can be manually corrected
 // after publish, so each page load gets a stable cache-bust token.
+const inFlightCdnChapters = new Map();
+
 async function loadCdnChapter(index, force = false) {
   const chapter = state.chapters[index];
   if (!chapter) return;
@@ -5182,13 +5224,22 @@ async function loadCdnChapter(index, force = false) {
   els.translationText.classList.remove("status-error");
   els.outputStatus.textContent = "Đang tải";
 
+  const flightKey = `${bookIdFromState()}:${revisionFromState()}:${chapter.chapterNumber}`;
   try {
     const rawChapterUrl = chapterUrlFor({ bookId: bookIdFromState(), revision: revisionFromState(), chapterUrlTemplate: state.cdnTemplate }, chapter.chapterNumber);
-    const chapterUrl = withQueryParam(rawChapterUrl, "_v", force ? Date.now() : state.cdnCacheBust);
-    const response = force
-      ? await fetchFreshReaderContent(rawChapterUrl)
-      : await fetchCdnOrProxy(chapterUrl, { cache: "no-store" });
-    const document_ = await response.json();
+    let docPromise = !force ? inFlightCdnChapters.get(flightKey) : null;
+    if (!docPromise) {
+      const chapterUrl = withQueryParam(rawChapterUrl, "_v", force ? Date.now() : state.cdnCacheBust);
+      docPromise = (force
+        ? fetchFreshReaderContent(rawChapterUrl)
+        : fetchCdnOrProxy(chapterUrl, { cache: "no-store" })
+      ).then((r) => r.json());
+      inFlightCdnChapters.set(flightKey, docPromise);
+      docPromise.finally(() => {
+        if (inFlightCdnChapters.get(flightKey) === docPromise) inFlightCdnChapters.delete(flightKey);
+      });
+    }
+    const document_ = await docPromise;
     if (index !== state.currentIndex) return;
     chapter.text = Array.isArray(document_.content)
       ? document_.content.map((paragraph) => String(paragraph || "").trim()).filter(Boolean).join("\n\n")
