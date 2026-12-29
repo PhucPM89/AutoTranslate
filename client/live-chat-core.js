@@ -18,7 +18,7 @@ function buildBookRoomId(bookId) {
 
 function safeAvatarUrl(raw) {
   const url = String(raw || "").trim();
-  return /^https:\/\/[^\s"'<>]{1,980}$/i.test(url) ? url : "";
+  return /^https:\/\/([a-z0-9-]+\.)?googleusercontent\.com\/[^\s"'<>]{1,460}$/i.test(url) ? url : "";
 }
 
 function buildRealtimeWsUrl(supabaseUrl, anonKey) {
