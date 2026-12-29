@@ -39,13 +39,6 @@ jobs:
       GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
       GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
       GEMINI_FALLBACK_MODELS: ${{ secrets.GEMINI_FALLBACK_MODELS || 'gemini-flash-lite-latest,gemini-3.6-flash,gemini-flash-latest' }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
-      GROQ_MODEL: "qwen/qwen3.8-27b"
-      GROQ_FALLBACK_MODELS: ""
-      GROQ_REVIEW_MODELS: "qwen/qwen3.8-27b"
-      GROQ_EDITOR_MODELS: "qwen/qwen3.8-27b"
-      GROQ_FINAL_REVIEW_MODELS: "qwen/qwen3.8-27b"
       STORAGE_DRIVER: drive
       GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
       GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
