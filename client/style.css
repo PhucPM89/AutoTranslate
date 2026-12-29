@@ -15458,6 +15458,8 @@ body.is-admin-workspace {
   width: 100%;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+  border-bottom: 0;
   gap: 0.62rem;
   padding: 0.48rem 0.65rem;
   border: 0;
@@ -15695,6 +15697,11 @@ body.is-admin-workspace {
   border: 1px solid transparent;
   background: var(--accent);
   color: #ffffff;
+}
+
+body.dark .admin-btn-primary {
+  color: #14161a;
+  font-weight: 600;
 }
 
 .admin-btn-primary:hover {
