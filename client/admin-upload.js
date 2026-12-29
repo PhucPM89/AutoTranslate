@@ -29,7 +29,49 @@ const els = {
   open: document.getElementById("adminOpen"),
   close: document.getElementById("adminClose"),
   dialog: document.getElementById("adminDialog"),
+  shell: document.getElementById("adminShell"),
   loginForm: document.getElementById("adminLoginForm"),
+  googleLoginBtn: document.getElementById("adminGoogleLoginBtn"),
+  authGateMessage: document.getElementById("adminAuthGateMessage"),
+  authBackBtn: document.getElementById("adminAuthBackBtn"),
+  sidebar: document.getElementById("adminSidebar"),
+  sidebarOverlay: document.getElementById("adminSidebarOverlay"),
+  sidebarClose: document.getElementById("adminSidebarClose"),
+  mobileMenuBtn: document.getElementById("adminMobileMenuBtn"),
+  topEyebrow: document.getElementById("adminTopEyebrow"),
+  topTitle: document.getElementById("adminTitle"),
+  healthPill: document.getElementById("adminSystemHealthPill"),
+  quickAddBookBtn: document.getElementById("adminQuickAddBookBtn"),
+  themeToggle: document.getElementById("adminThemeToggle"),
+  openEpubStudioBtn: document.getElementById("adminOpenEpubStudio"),
+  profileAvatar: document.getElementById("adminProfileAvatar"),
+  profileInitial: document.getElementById("adminProfileInitial"),
+  profileName: document.getElementById("adminProfileName"),
+  profileEmail: document.getElementById("adminProfileEmail"),
+  overviewTab: document.getElementById("adminOverviewTab"),
+  overviewPanel: document.getElementById("adminOverviewPanel"),
+  overviewRefresh: document.getElementById("adminOverviewRefresh"),
+  overviewUpdated: document.getElementById("adminOverviewUpdated"),
+  kpiTotalBooks: document.getElementById("kpiTotalBooks"),
+  kpiBooksSub: document.getElementById("kpiBooksSub"),
+  kpiTranslatedChapters: document.getElementById("kpiTranslatedChapters"),
+  kpiTranslateSub: document.getElementById("kpiTranslateSub"),
+  kpiTranslateBar: document.getElementById("kpiTranslateBar"),
+  kpiReaders30d: document.getElementById("kpiReaders30d"),
+  kpiReadersSub: document.getElementById("kpiReadersSub"),
+  kpiReads30d: document.getElementById("kpiReads30d"),
+  kpiReadsSub: document.getElementById("kpiReadsSub"),
+  kpiUsersTotal: document.getElementById("kpiUsersTotal"),
+  kpiUsersSub: document.getElementById("kpiUsersSub"),
+  kpiInfraStatus: document.getElementById("kpiInfraStatus"),
+  kpiInfraSub: document.getElementById("kpiInfraSub"),
+  overviewTrafficChart: document.getElementById("overviewTrafficChart"),
+  overviewTrafficCaption: document.getElementById("overviewTrafficCaption"),
+  overviewGenreBreakdown: document.getElementById("overviewGenreBreakdown"),
+  overviewTopBooks: document.getElementById("overviewTopBooks"),
+  overviewPipelines: document.getElementById("overviewPipelines"),
+  statsDailyChart: document.getElementById("adminStatsDailyChart"),
+  statsDailyTbody: document.getElementById("adminStatsDailyTbody"),
   uploadForm: document.getElementById("adminUploadForm"),
   uploadDialog: document.getElementById("adminUploadDialog"),
   uploadClose: document.getElementById("adminUploadClose"),
@@ -348,10 +390,13 @@ const els = {
 };
 
 let adminCatalog = { books: [] };
-let activeAdminTab = "books";
+let activeAdminTab = "overview";
 let mounted = false;
 let translateTimer = null;
 let qaLastLoadedAt = 0;
+let adminHost = { authClient: null, onExitToReader: null, onOpenEpubStudio: null, onToggleTheme: null };
+let overviewState = { rangeDays: 14, analytics: null, users: null, translate: null, audioJobs: [], crawler: null, keys: null };
+let overviewLoadInFlight = null;
 
 let pendingAdminTab = null;
 
@@ -370,48 +415,92 @@ function setStudioAuth(authenticated) {
 async function handleStudioLogin(e) {
   e?.preventDefault();
   if (els.studioAuthError) els.studioAuthError.hidden = true;
-  const pass = String(els.studioAuthPassword?.value || "").trim();
-  if (!pass) return;
+  const authClient = adminHost.authClient;
+  if (!authClient) {
+    if (els.studioAuthError) {
+      els.studioAuthError.hidden = false;
+      els.studioAuthError.textContent = "Chưa kết nối dịch vụ đăng nhập Google.";
+    }
+    return;
+  }
+  const existingSession = authClient.getSession?.();
+  if (!existingSession) {
+    authClient.signInWithGoogle();
+    return;
+  }
   try {
-    const res = await requestJson("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: pass })
-    });
+    const res = await exchangeGoogleAdminSession(authClient);
     if (res?.authenticated) {
-      if (els.studioAuthPassword) els.studioAuthPassword.value = "";
       setStudioAuth(true);
       showAuthenticated(true);
     }
   } catch (err) {
     if (els.studioAuthError) {
       els.studioAuthError.hidden = false;
-      els.studioAuthError.textContent = err.message || "Mật khẩu không chính xác.";
+      els.studioAuthError.textContent = err.message || "Tài khoản Gmail này không có quyền truy cập VIP Studio.";
     }
   }
 }
 
+function toggleMobileSidebar(open) {
+  const shouldOpen = typeof open === "boolean" ? open : !els.sidebar?.classList.contains("is-open");
+  els.sidebar?.classList.toggle("is-open", shouldOpen);
+  if (els.sidebarOverlay) els.sidebarOverlay.hidden = !shouldOpen;
+}
+
+function exitAdminWorkspace(markPreview = true) {
+  stopTranslatePolling();
+  stopCrawlerPolling();
+  stopAudioPolling();
+  toggleMobileSidebar(false);
+  if (typeof adminHost.onExitToReader === "function") {
+    adminHost.onExitToReader({ markPreview });
+  } else if (els.dialog) {
+    els.dialog.hidden = true;
+  }
+}
+
 export function mountAdmin(options = {}) {
+  if (options.authClient) adminHost.authClient = options.authClient;
+  if (typeof options.onExitToReader === "function") adminHost.onExitToReader = options.onExitToReader;
+  if (typeof options.onOpenEpubStudio === "function") adminHost.onOpenEpubStudio = options.onOpenEpubStudio;
+  if (typeof options.onToggleTheme === "function") adminHost.onToggleTheme = options.onToggleTheme;
+
   if (!mounted) {
     mounted = true;
-    els.close?.addEventListener("click", () => els.dialog.close());
-    els.dialog?.addEventListener("click", (event) => {
-      if (event.target === els.dialog) {
-        const rect = els.dialog.getBoundingClientRect();
-        const isOutside = (
-          event.clientX < rect.left ||
-          event.clientX > rect.right ||
-          event.clientY < rect.top ||
-          event.clientY > rect.bottom
-        );
-        if (isOutside) els.dialog.close();
+    els.close?.addEventListener("click", () => exitAdminWorkspace(true));
+    els.authBackBtn?.addEventListener("click", () => exitAdminWorkspace(false));
+    els.googleLoginBtn?.addEventListener("click", handleGoogleAdminButtonClick);
+    els.mobileMenuBtn?.addEventListener("click", () => toggleMobileSidebar(true));
+    els.sidebarClose?.addEventListener("click", () => toggleMobileSidebar(false));
+    els.sidebarOverlay?.addEventListener("click", () => toggleMobileSidebar(false));
+    els.overviewTab?.addEventListener("click", () => selectAdminTab("overview"));
+    els.overviewRefresh?.addEventListener("click", () => loadAdminOverview(true));
+    els.quickAddBookBtn?.addEventListener("click", () => {
+      selectAdminTab("books");
+      openUploadDialog();
+    });
+    els.themeToggle?.addEventListener("click", () => adminHost.onToggleTheme?.());
+    els.openEpubStudioBtn?.addEventListener("click", () => {
+      toggleMobileSidebar(false);
+      adminHost.onOpenEpubStudio?.();
+    });
+    els.overviewPanel?.addEventListener("click", (event) => {
+      const rangeBtn = event.target.closest("[data-overview-range]");
+      if (rangeBtn) {
+        const nextRange = Number(rangeBtn.dataset.overviewRange) || 14;
+        overviewState.rangeDays = nextRange;
+        els.overviewPanel.querySelectorAll("[data-overview-range]").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.overviewRange) === nextRange);
+        });
+        renderOverviewTrafficChart();
+        return;
+      }
+      const jumpBtn = event.target.closest("[data-jump-tab]");
+      if (jumpBtn && jumpBtn.dataset.jumpTab) {
+        selectAdminTab(jumpBtn.dataset.jumpTab);
       }
     });
-    els.dialog?.addEventListener("close", () => {
-      stopTranslatePolling();
-      stopCrawlerPolling();
-    });
-    els.loginForm?.addEventListener("submit", login);
     els.studioAuthForm?.addEventListener("submit", handleStudioLogin);
     els.uploadForm?.addEventListener("submit", submitBook);
     els.crawlerForm?.addEventListener("submit", (event) => event.preventDefault());
@@ -562,9 +651,23 @@ export function mountAdmin(options = {}) {
   }
 
   if (options?.view === "epubStudio") {
-    requestJson("/api/admin/session")
-      .then((session) => setStudioAuth(Boolean(session?.authenticated)))
-      .catch(() => setStudioAuth(false));
+    (async () => {
+      try {
+        const session = await requestJson("/api/admin/session");
+        if (session?.authenticated) {
+          setStudioAuth(true);
+          return;
+        }
+        if (adminHost.authClient?.getSession?.()) {
+          const exchanged = await exchangeGoogleAdminSession(adminHost.authClient).catch(() => null);
+          if (exchanged?.authenticated) {
+            setStudioAuth(true);
+            return;
+          }
+        }
+      } catch {}
+      setStudioAuth(false);
+    })();
     return;
   }
 
@@ -576,92 +679,163 @@ export function mountAdmin(options = {}) {
   return openAdmin(options);
 }
 
-async function openAdmin(options = {}) {
-  if (!els.dialog) return;
-  // Keep the modal outside any transformed/contained application ancestor.
-  // Some browsers otherwise paint the backdrop in the top layer while the
-  // dialog itself remains clipped or invisible.
-  if (els.dialog.parentElement !== document.body) {
-    document.body.appendChild(els.dialog);
-  }
-  if (!els.dialog.open) {
-    els.dialog.showModal();
-  }
-  if (options?.tab) {
-    pendingAdminTab = options.tab;
-    selectAdminTab(options.tab);
-  }
-  
-  // Show login form immediately so user never sees an empty backdrop
-  if (!els.dialog.classList.contains("is-authenticated")) {
-    if (els.loginForm) els.loginForm.hidden = false;
-    if (els.tabs) els.tabs.hidden = true;
-    if (els.password) {
-      setTimeout(() => els.password?.focus(), 60);
-    }
-  }
+function setAuthGateMessage(text, isError = false) {
+  if (!els.authGateMessage) return;
+  els.authGateMessage.textContent = text || "";
+  els.authGateMessage.hidden = !text;
+  els.authGateMessage.classList.toggle("is-error", Boolean(isError));
+}
 
-  setStatus("Đang kiểm tra phiên quản trị...");
-  try {
-    const session = await requestJson("/api/admin/session");
-    showAuthenticated(session.authenticated);
-    if (session.authenticated && !session.storageReady) setStatus("Google Drive chưa được cấu hình trên Worker nên chưa upload được.", true);
-    else if (session.authenticated) {
-      if (pendingAdminTab) {
-        selectAdminTab(pendingAdminTab);
-        pendingAdminTab = null;
-      }
-      await Promise.all([loadAdminCatalog(), loadCrawlerConfig()]);
-      if (activeAdminTab === "epubStudio") {
-        initEpubStudio();
-        setStatus("Không gian Dịch EPUB Cá Nhân (VIP) - Gemini AI.");
-      } else {
-        setStatus("Chọn một truyện để chỉnh sửa hoặc thêm truyện mới.");
-      }
-    } else setStatus("");
-  } catch (error) {
-    showAuthenticated(false);
-    setStatus(error.message, true);
+function updateAdminProfileCard(profile = {}) {
+  const user = adminHost.authClient?.getUser?.() || {};
+  const email = profile.email || user.email || "minhphuc2308031@gmail.com";
+  const name = profile.name || user.fullName || email.split("@")[0] || "Quản trị viên";
+  const avatarUrl = profile.avatarUrl || user.avatarUrl || "";
+  if (els.profileName) els.profileName.textContent = name;
+  if (els.profileEmail) els.profileEmail.textContent = email;
+  if (els.profileInitial) {
+    els.profileInitial.textContent = String(name || email || "A").trim().charAt(0).toUpperCase();
+  }
+  if (els.profileAvatar) {
+    if (avatarUrl) {
+      els.profileAvatar.src = avatarUrl;
+      els.profileAvatar.hidden = false;
+      if (els.profileInitial) els.profileInitial.hidden = true;
+    } else {
+      els.profileAvatar.hidden = true;
+      if (els.profileInitial) els.profileInitial.hidden = false;
+    }
   }
 }
 
-async function login(event) {
-  event.preventDefault();
-  setBusy(true);
-  setStatus("Đang xác thực...");
-  try {
-    await requestJson("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: els.password.value })
-    });
-    els.password.value = "";
-    if (pendingAdminTab) {
-      selectAdminTab(pendingAdminTab);
-      pendingAdminTab = null;
+async function exchangeGoogleAdminSession(authClient) {
+  if (!authClient) throw new Error("Dịch vụ đăng nhập Google chưa sẵn sàng.");
+  const accessToken = await authClient.ensureFreshToken();
+  if (!accessToken) throw new Error("Chưa có phiên đăng nhập Google.");
+  const res = await requestJson("/api/admin/google-login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: JSON.stringify({ accessToken })
+  });
+  updateAdminProfileCard(res);
+  return res;
+}
+
+async function handleGoogleAdminButtonClick() {
+  const authClient = adminHost.authClient;
+  if (!authClient) {
+    setAuthGateMessage("Dịch vụ đăng nhập Google chưa được cấu hình.", true);
+    return;
+  }
+  const existing = authClient.getSession?.();
+  if (existing) {
+    setAuthGateMessage("Đang xác minh tài khoản Gmail quản trị...", false);
+    if (els.googleLoginBtn) els.googleLoginBtn.disabled = true;
+    try {
+      const res = await exchangeGoogleAdminSession(authClient);
+      if (res?.authenticated) {
+        setAuthGateMessage("", false);
+        showAuthenticated(true);
+        await hydrateAuthenticatedAdmin();
+        return;
+      }
+    } catch (error) {
+      // Signed into a non-admin Gmail: let user switch Google account cleanly
+      await authClient.signOut().catch(() => {});
+      setAuthGateMessage(`${error.message} Đang chuyển sang chọn tài khoản Gmail khác...`, true);
+      setTimeout(() => authClient.signInWithGoogle(), 500);
+      return;
+    } finally {
+      if (els.googleLoginBtn) els.googleLoginBtn.disabled = false;
     }
-    showAuthenticated(true);
-    await Promise.all([loadAdminCatalog(), loadCrawlerConfig()]);
-    if (activeAdminTab === "epubStudio") {
-      initEpubStudio();
-      setStatus("Đã mở quyền VIP: Dịch EPUB Cá Nhân với Gemini.");
+  }
+  setAuthGateMessage("Đang chuyển hướng sang đăng nhập Google...", false);
+  authClient.signInWithGoogle();
+}
+
+async function hydrateAuthenticatedAdmin() {
+  updateAdminProfileCard();
+  if (pendingAdminTab) {
+    selectAdminTab(pendingAdminTab);
+    pendingAdminTab = null;
+  } else {
+    selectAdminTab(activeAdminTab || "overview");
+  }
+  await Promise.allSettled([loadAdminCatalog(), loadCrawlerConfig()]);
+  if (activeAdminTab === "overview") {
+    await loadAdminOverview(false);
+  } else if (activeAdminTab === "books") {
+    renderAdminBooksCatalog();
+  }
+}
+
+async function openAdmin(options = {}) {
+  if (!els.dialog) return;
+  els.dialog.hidden = false;
+  if (options?.tab) {
+    pendingAdminTab = options.tab;
+  }
+
+  const alreadyAuth = els.dialog.classList.contains("is-authenticated");
+  if (!alreadyAuth) {
+    showAuthenticated(false);
+    setAuthGateMessage("Đang xác thực phiên quản trị Gmail...", false);
+  }
+
+  try {
+    let session = await requestJson("/api/admin/session");
+    if (!session.authenticated && adminHost.authClient?.getSession?.()) {
+      try {
+        const googleRes = await exchangeGoogleAdminSession(adminHost.authClient);
+        if (googleRes?.authenticated) {
+          session = { ...session, authenticated: true, email: googleRes.email };
+        }
+      } catch (authErr) {
+        showAuthenticated(false);
+        const userEmail = adminHost.authClient?.getUser?.()?.email || "";
+        setAuthGateMessage(
+          userEmail
+            ? `Tài khoản ${userEmail} không có quyền quản trị Trạm Chữ. Nhấn nút trên để chuyển sang Gmail quản trị viên.`
+            : authErr.message,
+          true
+        );
+        return;
+      }
+    }
+
+    showAuthenticated(Boolean(session.authenticated));
+    if (session.authenticated) {
+      setAuthGateMessage("", false);
+      updateAdminProfileCard({ email: session.email });
+      if (!session.storageReady) {
+        setStatus("Google Drive chưa được cấu hình trên Worker nên chưa upload được.", true);
+      } else {
+        setStatus("");
+      }
+      await hydrateAuthenticatedAdmin();
     } else {
-      setStatus("Đã mở quyền quản trị trong 30 phút.");
+      setAuthGateMessage("", false);
+      setStatus("");
     }
   } catch (error) {
-    els.password.value = "";
-    setStatus(error.message, true);
-  } finally {
-    setBusy(false);
+    showAuthenticated(false);
+    setAuthGateMessage(error.message || "Không thể kết nối máy chủ xác thực.", true);
   }
 }
 
 async function logout() {
   setBusy(true);
   try {
-    await requestJson("/api/admin/session", { method: "DELETE" });
+    await requestJson("/api/admin/session", { method: "DELETE" }).catch(() => {});
+    if (adminHost.authClient?.signOut) {
+      await adminHost.authClient.signOut().catch(() => {});
+    }
     showAuthenticated(false);
-    setStatus("Đã đăng xuất.");
+    setStatus("");
+    exitAdminWorkspace(false);
   } catch (error) {
     setStatus(error.message, true);
   } finally {
@@ -1058,6 +1232,31 @@ function renderAnalytics(data = {}) {
   els.statsBooks.replaceChildren(list);
   els.statsBooksEmpty.hidden = books.length > 0;
 
+  if (els.statsDailyChart) {
+    renderTrafficSvgChart(els.statsDailyChart, Array.isArray(data.days) ? data.days : [], 30);
+  }
+
+  if (els.statsDailyTbody) {
+    const days = Array.isArray(data.days) ? data.days.slice(0, 30) : [];
+    if (!days.length) {
+      els.statsDailyTbody.innerHTML = '<tr><td colspan="5" class="stats-empty">Chưa có dữ liệu nhật ký ngày.</td></tr>';
+    } else {
+      els.statsDailyTbody.innerHTML = days.map((row) => {
+        const sessions = Number(row.sessions || row.visits || 0);
+        const visits = Number(row.visits || 0);
+        const reads = Number(row.reads || 0);
+        const avg = sessions > 0 ? (reads / sessions).toFixed(1) : "0.0";
+        return `<tr>
+          <td><strong>${escapeHtml(row.day || "—")}</strong></td>
+          <td>${formatCount(sessions)}</td>
+          <td>${formatCount(visits)}</td>
+          <td><span class="stats-read-pill">${formatCount(reads)}</span></td>
+          <td>${avg} ch/người</td>
+        </tr>`;
+      }).join("");
+    }
+  }
+
   const range = summary.firstDay ? `từ ${summary.firstDay}` : "hệ thống bắt đầu ghi nhận";
   els.statsNote.textContent = summary.storageReady
     ? `Thống kê theo số lượng độc giả thật (Unique Sessions) và số chương truyện thực đọc (${range}). Tuyệt đối không lưu IP hay thông tin cá nhân.`
@@ -1082,7 +1281,7 @@ function startTranslatePolling() {
   stopTranslatePolling();
   loadTranslateStatus();
   translateTimer = setInterval(() => {
-    if (activeAdminTab !== "translate" || document.hidden || (els.dialog && !els.dialog.open)) return;
+    if (activeAdminTab !== "translate" || document.hidden || (els.dialog && els.dialog.hidden)) return;
     loadTranslateStatus();
   }, 10000);
 }
@@ -1852,14 +2051,15 @@ function renderCrawlerStatus(status = {}) {
 }
 
 const ADMIN_TABS = [
-  { key: "books", tab: "booksTab", panel: "booksPanel" },
-  { key: "translate", tab: "translateTab", panel: "translatePanel" },
-  { key: "keys", tab: "keysTab", panel: "keysPanel" },
-  { key: "crawler", tab: "crawlerTab", panel: "crawlerForm" },
-  { key: "audio", tab: "audioTab", panel: "audioPanel" },
-  { key: "stats", tab: "statsTab", panel: "statsPanel" },
-  { key: "users", tab: "usersTab", panel: "usersPanel" },
-  { key: "community", tab: "communityTab", panel: "communityPanel" }
+  { key: "overview", tab: "overviewTab", panel: "overviewPanel", eyebrow: "Điều hành hệ thống", title: "Tổng quan Dashboard" },
+  { key: "stats", tab: "statsTab", panel: "statsPanel", eyebrow: "Phân tích Độc giả", title: "Số liệu Độc giả Chi tiết" },
+  { key: "users", tab: "usersTab", panel: "usersPanel", eyebrow: "Cộng đồng & Tu Vi", title: "Người dùng & Đạo Hữu" },
+  { key: "books", tab: "booksTab", panel: "booksPanel", eyebrow: "Kho truyện & Kiểm dịch", title: "Kho truyện & Biên tập Song ngữ" },
+  { key: "translate", tab: "translateTab", panel: "translatePanel", eyebrow: "Pipeline Dịch thuật", title: "Tiến trình Dịch AI" },
+  { key: "audio", tab: "audioTab", panel: "audioPanel", eyebrow: "Sách nói TTS v2", title: "Quản lý Audio Truyện" },
+  { key: "crawler", tab: "crawlerTab", panel: "crawlerForm", eyebrow: "Thu thập Nguồn truyện", title: "Crawler Fanqie & Qidian" },
+  { key: "keys", tab: "keysTab", panel: "keysPanel", eyebrow: "Hạ tầng API", title: "Sức khỏe API Keys" },
+  { key: "community", tab: "communityTab", panel: "communityPanel", eyebrow: "Cộng đồng", title: "Bình luận & Cộng đồng" }
 ];
 
 let adminUsersData = [];
@@ -1876,14 +2076,25 @@ function closeUploadDialog() {
 }
 
 function selectAdminTab(tab) {
-  activeAdminTab = ADMIN_TABS.some((entry) => entry.key === tab) ? tab : "books";
+  const matched = ADMIN_TABS.find((entry) => entry.key === tab) || ADMIN_TABS[0];
+  activeAdminTab = matched.key;
   ADMIN_TABS.forEach(({ key, tab: tabId, panel }) => {
     const active = key === activeAdminTab;
     els[tabId]?.classList.toggle("active", active);
     els[tabId]?.setAttribute("aria-selected", String(active));
     if (els[panel]) els[panel].hidden = !active;
   });
+  if (els.topEyebrow && matched.eyebrow) els.topEyebrow.textContent = matched.eyebrow;
+  if (els.topTitle && matched.title) els.topTitle.textContent = matched.title;
+  toggleMobileSidebar(false);
+  if (els.dialog && !els.dialog.hidden && els.dialog.classList.contains("is-authenticated")) {
+    const desiredHash = activeAdminTab === "overview" ? "#admin" : `#admin/${encodeURIComponent(activeAdminTab)}`;
+    if (window.location.hash !== desiredHash) {
+      try { history.replaceState(null, "", `${window.location.pathname}${desiredHash}`); } catch {}
+    }
+  }
   setStatus("");
+  if (activeAdminTab === "overview") loadAdminOverview(false);
   if (activeAdminTab === "epubStudio") initEpubStudio();
   if (activeAdminTab === "books") loadAdminBooksCatalog();
   if (activeAdminTab === "translate") startTranslatePolling();
@@ -1896,6 +2107,313 @@ function selectAdminTab(tab) {
   else stopCrawlerPolling();
   if (activeAdminTab === "audio") { renderAudioBookOptions(); startAudioPolling(); }
   else stopAudioPolling();
+}
+
+async function loadAdminOverview(force = false) {
+  if (overviewLoadInFlight && !force) return overviewLoadInFlight;
+  if (els.overviewRefresh) els.overviewRefresh.disabled = true;
+  if (els.overviewUpdated) els.overviewUpdated.textContent = "Đang đồng bộ số liệu trực tiếp từ các dịch vụ...";
+
+  overviewLoadInFlight = (async () => {
+    try {
+      const [catalogRes, analyticsRes, usersRes, translateRes, audioRes, crawlerRes, keysRes] = await Promise.allSettled([
+        adminCatalog?.books?.length && !force ? Promise.resolve(adminCatalog) : requestJson(`/api/catalog?admin=${Date.now()}`),
+        requestJson("/api/admin/analytics"),
+        requestJson("/api/admin/users"),
+        requestJson("/api/admin/translate"),
+        requestJson("/api/admin/audio/jobs"),
+        requestJson("/api/admin/crawler"),
+        requestJson("/api/admin/keys")
+      ]);
+
+      if (catalogRes.status === "fulfilled" && catalogRes.value?.books) {
+        adminCatalog = catalogRes.value;
+      }
+      if (analyticsRes.status === "fulfilled") overviewState.analytics = analyticsRes.value;
+      if (usersRes.status === "fulfilled") overviewState.users = usersRes.value;
+      if (translateRes.status === "fulfilled") overviewState.translate = translateRes.value;
+      if (audioRes.status === "fulfilled") overviewState.audioJobs = Array.isArray(audioRes.value?.jobs) ? audioRes.value.jobs : [];
+      if (crawlerRes.status === "fulfilled") overviewState.crawler = crawlerRes.value;
+      if (keysRes.status === "fulfilled") overviewState.keys = keysRes.value;
+
+      renderAdminOverview();
+      if (els.overviewUpdated) {
+        const now = new Date();
+        els.overviewUpdated.textContent = `Cập nhật lúc ${now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · Dữ liệu trực tiếp từ Drive, Supabase & Workers`;
+      }
+    } catch (error) {
+      setStatus(error.message || "Không tải được tổng quan hệ thống.", true);
+    } finally {
+      overviewLoadInFlight = null;
+      if (els.overviewRefresh) els.overviewRefresh.disabled = false;
+    }
+  })();
+
+  return overviewLoadInFlight;
+}
+
+function renderAdminOverview() {
+  const books = Array.isArray(adminCatalog?.books) ? adminCatalog.books : [];
+  const totalBooks = books.length;
+  let totalChapters = 0;
+  let translatedChapters = 0;
+  let completedBooks = 0;
+  let inProgressBooks = 0;
+
+  for (const book of books) {
+    const total = Number(book.chapterCount || book.totalChapters || 0);
+    const done = Math.min(total || Number(book.translatedChapters || 0), Number(book.translatedChapters || 0));
+    totalChapters += total;
+    translatedChapters += done;
+    if (total > 0 && done >= total) completedBooks++;
+    else if (done > 0) inProgressBooks++;
+  }
+  const translatePct = totalChapters > 0 ? Math.min(100, Math.round((translatedChapters / totalChapters) * 100)) : 0;
+
+  const analytics = overviewState.analytics || {};
+  const summary = analytics.summary || {};
+  const readers30d = Number(summary.last30?.sessions || summary.last30?.visits || 0);
+  const readersToday = Number(summary.today?.sessions || summary.today?.visits || 0);
+  const readers7d = Number(summary.last7?.sessions || summary.last7?.visits || 0);
+  const reads30d = Number(summary.last30?.reads || 0);
+  const readsToday = Number(summary.today?.reads || 0);
+  const bookmarksTotal = Number(summary.bookmarks || 0);
+  const avgReadsPerReader = readers30d > 0 ? (reads30d / readers30d).toFixed(1) : "0.0";
+
+  const users = overviewState.users || {};
+  const totalUsers = Number(users.totalUsers || 0);
+  const active7dUsers = Number(users.active7Days || 0);
+
+  const audioJobs = Array.isArray(overviewState.audioJobs) ? overviewState.audioJobs : [];
+  const activeAudioJobs = audioJobs.filter((j) => j.status === "running" || j.status === "pending" || j.status === "retrying").length;
+  const doneAudioJobs = audioJobs.filter((j) => j.status === "completed").length;
+  const totalKeys = Number(overviewState.keys?.totalKeys || 0);
+
+  if (els.kpiTotalBooks) els.kpiTotalBooks.textContent = formatCount(totalBooks);
+  if (els.kpiBooksSub) els.kpiBooksSub.textContent = `${formatCount(completedBooks)} hoàn thành · ${formatCount(inProgressBooks)} đang dịch`;
+
+  if (els.kpiTranslatedChapters) els.kpiTranslatedChapters.textContent = `${formatCount(translatedChapters)}`;
+  if (els.kpiTranslateSub) els.kpiTranslateSub.textContent = `${translatePct}% trên tổng ${formatCount(totalChapters)} chương`;
+  if (els.kpiTranslateBar) els.kpiTranslateBar.style.width = `${translatePct}%`;
+
+  if (els.kpiReaders30d) els.kpiReaders30d.textContent = formatCount(readers30d);
+  if (els.kpiReadersSub) els.kpiReadersSub.textContent = `Hôm nay: ${formatCount(readersToday)} · 7 ngày: ${formatCount(readers7d)}`;
+
+  if (els.kpiReads30d) els.kpiReads30d.textContent = formatCount(reads30d);
+  if (els.kpiReadsSub) els.kpiReadsSub.textContent = `Hôm nay: ${formatCount(readsToday)} · TB ${avgReadsPerReader} ch/người`;
+
+  if (els.kpiUsersTotal) els.kpiUsersTotal.textContent = formatCount(totalUsers);
+  if (els.kpiUsersSub) els.kpiUsersSub.textContent = `${formatCount(active7dUsers)} hoạt động 7d · ${formatCount(bookmarksTotal)} lưu tủ`;
+
+  if (els.kpiInfraStatus) els.kpiInfraStatus.textContent = `${totalKeys} Keys · ${activeAudioJobs} Audio`;
+  if (els.kpiInfraSub) els.kpiInfraSub.textContent = `${doneAudioJobs} bộ Audio hoàn tất · ${audioJobs.length} tiến trình`;
+
+  // Update live health pill in topbar
+  if (els.healthPill) {
+    const transState = overviewState.translate?.status?.state || overviewState.translate?.state || "idle";
+    const isWorking = transState === "running" || activeAudioJobs > 0 || overviewState.crawler?.status?.state === "running";
+    els.healthPill.innerHTML = isWorking
+      ? '<span class="pulse-dot"></span><span>Worker đang vận hành</span>'
+      : '<span class="pulse-dot is-idle"></span><span>Hệ thống sẵn sàng</span>';
+  }
+
+  renderOverviewTrafficChart();
+  renderOverviewGenreBreakdown(books);
+  renderOverviewTopBooks(analytics.books || [], books);
+  renderOverviewPipelines();
+}
+
+function renderOverviewTrafficChart() {
+  if (!els.overviewTrafficChart) return;
+  const days = Array.isArray(overviewState.analytics?.days) ? overviewState.analytics.days : [];
+  renderTrafficSvgChart(els.overviewTrafficChart, days, overviewState.rangeDays || 14);
+  if (els.overviewTrafficCaption) {
+    const slice = days.slice(0, overviewState.rangeDays || 14);
+    const totalReads = slice.reduce((acc, d) => acc + Number(d.reads || 0), 0);
+    const totalSessions = slice.reduce((acc, d) => acc + Number(d.sessions || d.visits || 0), 0);
+    els.overviewTrafficCaption.textContent = `${slice.length || overviewState.rangeDays} ngày gần nhất: ${formatCount(totalSessions)} độc giả · ${formatCount(totalReads)} lượt đọc chương`;
+  }
+}
+
+function renderTrafficSvgChart(container, rawDays = [], rangeDays = 14) {
+  if (!container) return;
+  const sliced = (Array.isArray(rawDays) ? rawDays : []).slice(0, rangeDays).reverse();
+  if (!sliced.length) {
+    container.innerHTML = '<div class="overview-chart-empty"><p>Chưa có dữ liệu lưu lượng theo ngày từ Supabase.</p></div>';
+    return;
+  }
+
+  const W = 680;
+  const H = 220;
+  const padL = 42;
+  const padR = 16;
+  const padT = 18;
+  const padB = 30;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  const maxReads = Math.max(1, ...sliced.map((d) => Number(d.reads || 0)));
+  const maxSessions = Math.max(1, ...sliced.map((d) => Number(d.sessions || d.visits || 0)));
+  const maxY = Math.max(maxReads, maxSessions);
+  const stepX = innerW / Math.max(1, sliced.length);
+  const barW = Math.max(6, Math.min(24, stepX * 0.56));
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+    const y = padT + innerH * (1 - ratio);
+    const labelVal = Math.round(maxY * ratio);
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" class="chart-grid-line" />
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="chart-axis-label">${labelVal.toLocaleString("vi-VN")}</text>`;
+  }).join("");
+
+  const bars = [];
+  const linePts = [];
+  const dots = [];
+  const xLabels = [];
+  const labelEvery = sliced.length > 16 ? 4 : sliced.length > 10 ? 2 : 1;
+
+  sliced.forEach((d, idx) => {
+    const cx = padL + stepX * idx + stepX / 2;
+    const reads = Number(d.reads || 0);
+    const sessions = Number(d.sessions || d.visits || 0);
+    const barH = (reads / maxY) * innerH;
+    const barY = padT + innerH - barH;
+    const dayShort = String(d.day || "").slice(5);
+
+    bars.push(
+      `<rect x="${(cx - barW / 2).toFixed(1)}" y="${barY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, barH).toFixed(1)}" rx="3" class="chart-bar-reads"><title>${escapeHtml(d.day)}: ${formatCount(reads)} lượt đọc · ${formatCount(sessions)} độc giả</title></rect>`
+    );
+
+    const sy = padT + innerH - (sessions / maxY) * innerH;
+    linePts.push(`${cx.toFixed(1)},${sy.toFixed(1)}`);
+    dots.push(
+      `<circle cx="${cx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.5" class="chart-dot-readers"><title>${escapeHtml(d.day)}: ${formatCount(sessions)} độc giả</title></circle>`
+    );
+
+    if (idx % labelEvery === 0 || idx === sliced.length - 1) {
+      xLabels.push(`<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" class="chart-axis-label">${escapeHtml(dayShort)}</text>`);
+    }
+  });
+
+  container.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" class="overview-svg-chart" role="img" aria-label="Biểu đồ độc giả và lượt đọc theo ngày">
+      ${gridLines}
+      ${bars.join("")}
+      <polyline fill="none" points="${linePts.join(" ")}" class="chart-line-readers" />
+      ${dots.join("")}
+      ${xLabels.join("")}
+    </svg>
+  `;
+}
+
+function renderOverviewGenreBreakdown(books = []) {
+  if (!els.overviewGenreBreakdown) return;
+  if (!books.length) {
+    els.overviewGenreBreakdown.innerHTML = '<p class="stats-empty">Chưa có truyện trong kho.</p>';
+    return;
+  }
+  const genreMap = new Map();
+  for (const book of books) {
+    const genre = String(book.genre || "Khác").trim() || "Khác";
+    const entry = genreMap.get(genre) || { genre, count: 0, translated: 0, total: 0 };
+    entry.count += 1;
+    const total = Number(book.chapterCount || book.totalChapters || 0);
+    const done = Math.min(total || Number(book.translatedChapters || 0), Number(book.translatedChapters || 0));
+    entry.total += total;
+    entry.translated += done;
+    genreMap.set(genre, entry);
+  }
+  const sorted = [...genreMap.values()].sort((a, b) => b.count - a.count || b.translated - a.translated).slice(0, 7);
+  const maxCount = Math.max(1, sorted[0]?.count || 1);
+
+  els.overviewGenreBreakdown.innerHTML = sorted.map((item) => {
+    const widthPct = Math.max(8, Math.round((item.count / maxCount) * 100));
+    const covPct = item.total > 0 ? Math.round((item.translated / item.total) * 100) : 0;
+    return `<div class="genre-bar-row">
+      <div class="genre-bar-meta">
+        <strong>${escapeHtml(item.genre)}</strong>
+        <span>${item.count} truyện · dịch ${covPct}%</span>
+      </div>
+      <div class="genre-bar-track"><span style="width:${widthPct}%"></span></div>
+    </div>`;
+  }).join("");
+}
+
+function renderOverviewTopBooks(topBooks = [], catalogBooks = []) {
+  if (!els.overviewTopBooks) return;
+  const list = Array.isArray(topBooks) ? topBooks.slice(0, 6) : [];
+  if (!list.length) {
+    els.overviewTopBooks.innerHTML = '<li class="stats-empty">Chưa có lượt đọc nào được ghi nhận.</li>';
+    return;
+  }
+  const maxReads = Math.max(1, Number(list[0]?.reads || 1));
+  els.overviewTopBooks.innerHTML = list.map((item, idx) => {
+    const matched = catalogBooks.find((b) => b.id === item.bookId);
+    const title = matched?.title || item.title || item.bookId;
+    const cover = matched?.cover ? adminCoverUrl(matched.cover) : "/library/covers/default-cover.webp";
+    const total = Number(matched?.chapterCount || matched?.totalChapters || 0);
+    const done = Number(matched?.translatedChapters || 0);
+    const transPct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    const readPct = Math.max(6, Math.round((Number(item.reads || 0) / maxReads) * 100));
+    return `<li class="overview-top-book-item">
+      <span class="top-book-rank rank-${idx + 1}">#${idx + 1}</span>
+      <img class="top-book-cover" src="${escapeHtml(cover)}" alt="" loading="lazy" onerror="this.style.display='none'">
+      <div class="top-book-info">
+        <strong>${escapeHtml(title)}</strong>
+        <small>${total ? `Dịch ${formatCount(done)}/${formatCount(total)} ch (${transPct}%)` : "Kho lưu trữ"}</small>
+        <div class="top-book-bar"><span style="width:${readPct}%"></span></div>
+      </div>
+      <span class="top-book-reads">${formatCount(item.reads)} lượt</span>
+    </li>`;
+  }).join("");
+}
+
+function renderOverviewPipelines() {
+  if (!els.overviewPipelines) return;
+  const trans = overviewState.translate || {};
+  const transStatus = trans.status || trans || {};
+  const transState = String(transStatus.state || "idle");
+  const transLabelMap = { running: "Đang dịch", queued: "Đang xếp hàng", idle: "Chờ lệnh", success: "Hoàn tất", paused_quota: "Hết Quota", error: "Cảnh báo" };
+  const transTone = transState === "running" ? "is-live" : transState === "error" || transState === "paused_quota" ? "is-warn" : "is-idle";
+  const transDetail = transStatus.currentBookTitle
+    ? `Đang xử lý: ${transStatus.currentBookTitle}`
+    : (transStatus.message || "Chưa có phiên dịch đang chạy.");
+
+  const audioJobs = Array.isArray(overviewState.audioJobs) ? overviewState.audioJobs : [];
+  const runningAudio = audioJobs.filter((j) => j.status === "running" || j.status === "pending" || j.status === "retrying");
+  const audioTone = runningAudio.length ? "is-live" : "is-idle";
+  const audioDetail = runningAudio.length
+    ? `${runningAudio.length} bộ đang trong hàng đợi (M4A v2)`
+    : `${audioJobs.filter((j) => j.status === "completed").length} bộ đã hoàn tất audio`;
+
+  const crawlerStatus = overviewState.crawler?.status || {};
+  const crawlerState = String(crawlerStatus.state || "idle");
+  const crawlerTone = crawlerState === "running" || crawlerState === "queued" ? "is-live" : crawlerState === "error" ? "is-warn" : "is-idle";
+  const crawlerDetail = crawlerStatus.message || "Crawler đang ở chế độ chờ thủ công.";
+
+  const keysData = overviewState.keys || {};
+  const totalKeys = Number(keysData.totalKeys || 0);
+  const keysTone = totalKeys > 0 ? "is-live" : "is-warn";
+  const keysDetail = totalKeys > 0
+    ? `${totalKeys} API keys · Model ${keysData.activeModel || "gemini"}`
+    : "Chưa cấu hình API Key dịch thuật.";
+
+  const cards = [
+    { title: "Worker Dịch AI", badge: transLabelMap[transState] || transState, tone: transTone, detail: transDetail, tab: "translate" },
+    { title: "Hàng đợi Audio v2", badge: runningAudio.length ? `${runningAudio.length} đang chạy` : "Sẵn sàng", tone: audioTone, detail: audioDetail, tab: "audio" },
+    { title: "Crawler Nguồn", badge: crawlerState === "running" ? "Đang cào" : crawlerState === "queued" ? "Xếp hàng" : "Sẵn sàng", tone: crawlerTone, detail: crawlerDetail, tab: "crawler" },
+    { title: "Cụm API Keys", badge: `${totalKeys} Keys`, tone: keysTone, detail: keysDetail, tab: "keys" }
+  ];
+
+  els.overviewPipelines.innerHTML = cards.map((card) => `
+    <button type="button" class="pipeline-card" data-jump-tab="${card.tab}">
+      <div class="pipeline-card-head">
+        <strong>${escapeHtml(card.title)}</strong>
+        <span class="pipeline-badge ${card.tone}">${escapeHtml(card.badge)}</span>
+      </div>
+      <p>${escapeHtml(card.detail)}</p>
+      <span class="pipeline-cta">Mở quản lý →</span>
+    </button>
+  `).join("");
 }
 
 let audioPollTimer = null;
@@ -2398,22 +2916,21 @@ async function requestJson(url, options = {}) {
 }
 
 function showAuthenticated(authenticated) {
-  els.dialog?.classList.toggle("is-authenticated", Boolean(authenticated));
-  els.loginForm.hidden = authenticated;
-  els.tabs.hidden = !authenticated;
-  if (els.logout) els.logout.hidden = !authenticated;
+  const isAuthed = Boolean(authenticated);
+  els.dialog?.classList.toggle("is-authenticated", isAuthed);
+  if (els.loginForm) els.loginForm.hidden = isAuthed;
+  if (els.shell) els.shell.hidden = !isAuthed;
+  if (els.tabs) els.tabs.hidden = !isAuthed;
+  if (els.logout) els.logout.hidden = !isAuthed;
   ADMIN_TABS.forEach(({ key, panel }) => {
-    if (els[panel]) els[panel].hidden = !authenticated || activeAdminTab !== key;
+    if (els[panel]) els[panel].hidden = !isAuthed || activeAdminTab !== key;
   });
-  if (!authenticated) {
-    setTimeout(() => els.password?.focus(), 60);
-  }
 }
 
 function setBusy(busy) {
-  els.loginForm.querySelectorAll("button, input").forEach((element) => { element.disabled = busy; });
-  els.uploadForm.querySelectorAll("button, input, select, textarea").forEach((element) => { element.disabled = busy; });
-  els.crawlerForm.querySelectorAll("button, input, select").forEach((element) => { element.disabled = busy; });
+  els.loginForm?.querySelectorAll("button, input").forEach((element) => { element.disabled = busy; });
+  els.uploadForm?.querySelectorAll("button, input, select, textarea").forEach((element) => { element.disabled = busy; });
+  els.crawlerForm?.querySelectorAll("button, input, select").forEach((element) => { element.disabled = busy; });
 }
 
 function setStatus(message, error = false) {
@@ -4565,8 +5082,8 @@ async function deleteBookPrompt(book) {
       body: JSON.stringify({ id: book.id })
     });
     await loadAdminBooksCatalog();
-    if (!els.dialog.open) els.dialog.showModal();
-    els.dialog.classList.add("is-authenticated");
+    if (els.dialog) els.dialog.hidden = false;
+    els.dialog?.classList.add("is-authenticated");
     selectAdminTab("books");
     setStatus('Đã xóa bộ truyện "' + book.title + '".');
   } catch (err) {
@@ -4575,7 +5092,7 @@ async function deleteBookPrompt(book) {
     // Native confirm can desynchronise Chromium's modal top-layer on mobile.
     // Reassert the dashboard state so no orphan backdrop can cover the UI.
     requestAnimationFrame(() => {
-      if (els.dialog?.open) {
+      if (els.dialog && !els.dialog.hidden) {
         els.dialog.classList.add("is-authenticated");
         els.dialog.style.removeProperty("display");
       }

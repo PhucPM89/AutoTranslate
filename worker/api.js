@@ -15,7 +15,7 @@
 // what keeps one behaviour instead of two. Notably scrypt in workerd produces
 // byte-identical output to Node, so the existing password hash stays valid.
 
-import { verifyPassword, issueSessionToken, verifySessionToken } from "../server/admin-auth.js";
+import { verifyPassword, issueSessionToken, readSessionToken, verifySessionToken } from "../server/admin-auth.js";
 import { presignR2Url } from "../server/storage/r2-presign.js";
 import { createCrawlerState } from "../server/crawler-state.js";
 import { createSupabase } from "../server/supabase.js";
@@ -39,6 +39,10 @@ import { synthesizeEdgeSpeech, synthesizeFullChapterSpeech } from "../server/edg
 
 const COOKIE_NAME = "tangthu_admin";
 const SESSION_TTL_SECONDS = 30 * 60;
+const OAUTH_SESSION_TTL_SECONDS = 8 * 60 * 60;
+const DEFAULT_ADMIN_EMAILS = ["minhphuc2308031@gmail.com"];
+const DEFAULT_SUPABASE_URL = "https://bckwrfucultwxirorglv.supabase.co";
+const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_S2l6AfkJg1ehDzY0GmnZxg_7jGI0vCq";
 const UPLOAD_TTL_SECONDS = 30 * 60;
 const SHORT = "public, max-age=60, stale-while-revalidate=600";
 
@@ -72,6 +76,7 @@ const ROUTES = {
   "/api/admin/keys": handleAdminKeys,
   "/api/admin/session": handleSession,
   "/api/admin/login": handleLogin,
+  "/api/admin/google-login": handleGoogleLogin,
   "/api/admin/logout": handleLogout,
   "/api/admin/upload": handleUpload,
   "/api/admin/crawler": handleCrawler,
@@ -443,17 +448,113 @@ async function handlePublicReaderContent({ request, env, url }) {
 
 // ---- admin session ---------------------------------------------------------
 
+function getAllowedAdminEmails(env) {
+  const configured = String(env?.ADMIN_EMAILS || env?.ADMIN_EMAIL || "")
+    .split(/[\s,;]+/)
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+  return configured.length > 0 ? configured : DEFAULT_ADMIN_EMAILS;
+}
+
+async function verifySupabaseAccessToken(accessToken, env) {
+  if (!accessToken || typeof accessToken !== "string") return null;
+  if (typeof env?.__verifySupabaseUser === "function") {
+    return env.__verifySupabaseUser(accessToken);
+  }
+  const baseUrl = String(env?.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(/\/$/, "");
+  const apiKey = env?.SUPABASE_SERVICE_ROLE_KEY || env?.SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY;
+  if (!baseUrl || !apiKey) throw fail(503, "Chức năng đăng nhập Gmail chưa được cấu hình trên máy chủ.");
+
+  const response = await fetch(`${baseUrl}/auth/v1/user`, {
+    method: "GET",
+    headers: {
+      apikey: apiKey,
+      Authorization: `Bearer ${accessToken}`
+    },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) return null;
+  return response.json().catch(() => null);
+}
+
 async function handleSession({ request, env }) {
   if (request.method === "DELETE") return handleLogout({ request, env });
   if (request.method !== "GET") return methodNotAllowed("GET, DELETE");
-  return json({
-    authenticated: await isAdmin(request, env),
+  const session = readSessionToken(readCookie(request, COOKIE_NAME), env.LIBRARY_SESSION_SECRET);
+  const authenticated = Boolean(session);
+  const payload = {
+    authenticated,
     // Drive is the primary store; retain the legacy R2 predicate only while a
     // deployment has not yet received Drive OAuth.
     storageReady: Boolean(
       (env.GOOGLE_DRIVE_CLIENT_ID && env.GOOGLE_DRIVE_CLIENT_SECRET && env.GOOGLE_DRIVE_REFRESH_TOKEN) ||
       (env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_ARCHIVE_BUCKET)
     )
+  };
+  if (authenticated && session?.email) {
+    payload.email = session.email;
+  }
+  return json(payload);
+}
+
+async function handleGoogleLogin({ request, env }) {
+  if (request.method !== "POST") return methodNotAllowed("POST");
+  requireSameOrigin(request);
+
+  if (!env.LIBRARY_SESSION_SECRET) {
+    throw fail(503, "Chức năng quản trị chưa được cấu hình.");
+  }
+
+  let body = {};
+  try {
+    body = await readJson(request);
+  } catch (error) {
+    if (error.status && error.status !== 400) throw error;
+  }
+
+  const authHeader = String(request.headers.get("authorization") || "").trim();
+  const bearerToken = /^Bearer\s+(.+)$/i.test(authHeader) ? authHeader.replace(/^Bearer\s+/i, "").trim() : "";
+  const accessToken = bearerToken || String(body?.accessToken || "").trim();
+  if (!accessToken) {
+    throw fail(401, "Thiếu phiên đăng nhập Google.");
+  }
+
+  const user = await verifySupabaseAccessToken(accessToken, env);
+  if (!user || !user.email) {
+    throw fail(401, "Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn.");
+  }
+
+  const email = String(user.email).trim().toLowerCase();
+  const provider = String(user?.app_metadata?.provider || "").toLowerCase();
+  const providers = Array.isArray(user?.app_metadata?.providers)
+    ? user.app_metadata.providers.map((item) => String(item).toLowerCase())
+    : [];
+  const isVerifiedEmail = Boolean(user.email_confirmed_at || user.confirmed_at || provider === "google" || providers.includes("google"));
+  if (!isVerifiedEmail) {
+    throw fail(403, "Tài khoản Gmail chưa được xác minh.");
+  }
+
+  const allowed = getAllowedAdminEmails(env);
+  if (!allowed.includes(email)) {
+    throw fail(403, "Tài khoản Gmail này không có quyền quản trị Trạm Chữ.");
+  }
+
+  const meta = user.user_metadata || {};
+  const token = issueSessionToken(env.LIBRARY_SESSION_SECRET, {
+    email,
+    provider: "google",
+    ttlMs: OAUTH_SESSION_TTL_SECONDS * 1000
+  });
+
+  return json({
+    authenticated: true,
+    isAdmin: true,
+    email,
+    name: meta.full_name || meta.name || email.split("@")[0],
+    avatarUrl: meta.avatar_url || meta.picture || "",
+    expiresIn: OAUTH_SESSION_TTL_SECONDS
+  }, 200, {
+    "set-cookie": sessionCookie(token, OAUTH_SESSION_TTL_SECONDS)
   });
 }
 

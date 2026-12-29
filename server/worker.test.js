@@ -220,6 +220,60 @@ test("logout clears the cookie", async () => {
   assert.match(response.headers.get("set-cookie"), /Max-Age=0/);
 });
 
+test("google-login verifies Supabase token server-side and grants cookie only to owner Gmail", async () => {
+  const mockEnv = env({
+    __verifySupabaseUser: async (token) => {
+      if (token === "owner-jwt") {
+        return {
+          id: "u-owner",
+          email: "MinhPhuc2308031@gmail.com",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+          app_metadata: { provider: "google", providers: ["google"] },
+          user_metadata: { full_name: "Minh Phuc", avatar_url: "https://example.com/a.png" }
+        };
+      }
+      if (token === "reader-jwt") {
+        return {
+          id: "u-reader",
+          email: "random.reader@gmail.com",
+          email_confirmed_at: "2026-01-01T00:00:00Z",
+          app_metadata: { provider: "google" }
+        };
+      }
+      return null;
+    }
+  });
+
+  const missing = await call("/api/admin/google-login", { method: "POST", body: {} }, mockEnv);
+  assert.equal(missing.status, 401);
+  assert.equal(missing.headers.get("set-cookie"), null);
+
+  const invalid = await call("/api/admin/google-login", { method: "POST", body: { accessToken: "bad-jwt" } }, mockEnv);
+  assert.equal(invalid.status, 401);
+  assert.equal(invalid.headers.get("set-cookie"), null);
+
+  const nonOwner = await call("/api/admin/google-login", { method: "POST", body: { accessToken: "reader-jwt" } }, mockEnv);
+  assert.equal(nonOwner.status, 403);
+  assert.equal(nonOwner.headers.get("set-cookie"), null);
+
+  const owner = await call("/api/admin/google-login", { method: "POST", body: { accessToken: "owner-jwt" } }, mockEnv);
+  assert.equal(owner.status, 200);
+  const setCookie = owner.headers.get("set-cookie");
+  assert.match(setCookie, /HttpOnly/);
+  assert.match(setCookie, /Secure/);
+  assert.match(setCookie, /SameSite=Strict/);
+  const payload = await owner.json();
+  assert.equal(payload.authenticated, true);
+  assert.equal(payload.isAdmin, true);
+  assert.equal(payload.email, "minhphuc2308031@gmail.com");
+
+  const cookiePair = setCookie.split(";")[0];
+  const sessionRes = await call("/api/admin/session", { cookie: cookiePair }, mockEnv);
+  const sessionBody = await sessionRes.json();
+  assert.equal(sessionBody.authenticated, true);
+  assert.equal(sessionBody.email, "minhphuc2308031@gmail.com");
+});
+
 test("every admin route refuses an anonymous caller", async () => {
   for (const [pathname, method] of [
     ["/api/admin/upload", "POST"],

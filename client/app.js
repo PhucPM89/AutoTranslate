@@ -156,6 +156,7 @@ const FALLBACK_BOOK_COVERS = [
 ];
 const els = {
   adminOpen: document.getElementById("adminOpen"),
+  adminWorkspaceView: document.getElementById("adminDialog"),
   navEpubStudioBtn: document.getElementById("navEpubStudioBtn"),
   accountOpen: document.getElementById("accountOpen"),
   accountIcon: document.getElementById("accountIcon"),
@@ -487,7 +488,39 @@ function initDialogScrollLock() {
 // Before initializeLibrary, because a confirmation link comes back with tokens in
 // the URL fragment and they have to be consumed and wiped before anything else
 // reads the hash.
-const authClient = initAuth({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, els });
+const ADMIN_OWNER_EMAIL = "minhphuc2308031@gmail.com";
+const ADMIN_PREVIEW_KEY = "tramchu.adminPreviewReader";
+
+function isOwnerAdminEmail(email) {
+  return String(email || "").trim().toLowerCase() === ADMIN_OWNER_EMAIL;
+}
+
+function isAdminPreviewingReader() {
+  try {
+    return sessionStorage.getItem(ADMIN_PREVIEW_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setAdminPreviewingReader(flag) {
+  try {
+    if (flag) sessionStorage.setItem(ADMIN_PREVIEW_KEY, "1");
+    else sessionStorage.removeItem(ADMIN_PREVIEW_KEY);
+  } catch {}
+}
+
+function parseAdminTabFromHash() {
+  const match = String(window.location.hash || "").match(/^#admin(?:\/([a-zA-Z0-9_-]+))?$/);
+  if (!match) return null;
+  return match[1] || "overview";
+}
+
+function isAdminLocation() {
+  return window.location.pathname === "/admin" || window.location.pathname === "/admin/" || parseAdminTabFromHash() !== null;
+}
+
+const authClient = initAuth({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, els, isAdminEmail: isOwnerAdminEmail });
 userSync = createUserSync({
   url: SUPABASE_URL,
   anonKey: SUPABASE_ANON_KEY,
@@ -503,6 +536,29 @@ function getAuthUser() {
   if (typeof authClient.getUser === "function") return authClient.getUser();
   if (typeof authClient.getSession === "function") return authClient.getSession()?.user || null;
   return null;
+}
+
+function syncAdminEntryVisibility(session) {
+  const ownerSignedIn = isOwnerAdminEmail(session?.user?.email);
+  if (els.adminOpen) {
+    els.adminOpen.hidden = !ownerSignedIn;
+  }
+  if (!ownerSignedIn) {
+    setAdminPreviewingReader(false);
+    return;
+  }
+  const onEpubStudio = window.location.hash === "#epub-studio" || window.location.hash === "#vip-epub";
+  if (!isAdminPreviewingReader() && !onEpubStudio) {
+    showAdminWorkspace({ tab: parseAdminTabFromHash() || "overview", updateHash: true, autoAuth: true });
+  }
+}
+
+authClient?.subscribe((session) => {
+  syncAdminEntryVisibility(session);
+});
+
+if (isAdminLocation() && !isOwnerAdminEmail(authClient?.getUser?.()?.email)) {
+  showAdminWorkspace({ tab: parseAdminTabFromHash() || "overview", updateHash: false, autoAuth: true });
 }
 
 initializeLibrary();
@@ -566,7 +622,10 @@ function bindEvents() {
   window.addEventListener("touchstart", (e) => {
     if (isAutoScrolling && !e.target.closest("#autoScrollBtn")) stopAutoScroll();
   }, { passive: true });
-  els.adminOpen?.addEventListener("click", () => bootstrapAdminPanel());
+  els.adminOpen?.addEventListener("click", () => {
+    setAdminPreviewingReader(false);
+    showAdminWorkspace({ tab: "overview", updateHash: true, autoAuth: true });
+  });
   els.navEpubStudioBtn?.addEventListener("click", () => showEpubStudioView());
   els.studioBackToLibrary?.addEventListener("click", showLibrary);
   els.featuredRead?.addEventListener("click", openFeaturedBook);
@@ -672,8 +731,18 @@ function loadScript(url) {
 function bootstrapAdminPanel(options = {}) {
   if (els.adminOpen) els.adminOpen.disabled = true;
   if (els.navEpubStudioBtn) els.navEpubStudioBtn.disabled = true;
-  import(ADMIN_MODULE_URL)
-    .then((module) => module.mountAdmin(options))
+  return import(ADMIN_MODULE_URL)
+    .then((module) => module.mountAdmin({
+      authClient,
+      onExitToReader: ({ markPreview = true } = {}) => exitAdminWorkspaceToReader({ markPreview }),
+      onOpenEpubStudio: () => {
+        if (els.adminWorkspaceView) els.adminWorkspaceView.hidden = true;
+        document.body.classList.remove("is-admin-workspace");
+        showEpubStudioView({ updateHash: true });
+      },
+      onToggleTheme: () => toggleTheme(),
+      ...options
+    }))
     .catch((error) => {
       console.warn("Unable to load the admin bundle.", error);
     })
@@ -681,6 +750,58 @@ function bootstrapAdminPanel(options = {}) {
       if (els.adminOpen) els.adminOpen.disabled = false;
       if (els.navEpubStudioBtn) els.navEpubStudioBtn.disabled = false;
     });
+}
+
+function showAdminWorkspace({ tab = "overview", updateHash = true, autoAuth = true } = {}) {
+  updateContinueReading();
+  if (ttsEngine) ttsEngine.stop();
+  if (els.authDialog?.open) {
+    try { els.authDialog.close(); } catch {}
+  }
+  if (isZenMode) {
+    isZenMode = false;
+    document.body.classList.remove("zen-mode");
+    if (els.zenExitBtn) els.zenExitBtn.hidden = true;
+    if (els.zenModeBtn) els.zenModeBtn.classList.remove("is-active");
+  }
+  if (els.libraryView) els.libraryView.hidden = true;
+  if (els.bookView) els.bookView.hidden = true;
+  if (els.readerView) els.readerView.hidden = true;
+  if (els.epubStudioView) els.epubStudioView.hidden = true;
+  if (els.adminWorkspaceView) els.adminWorkspaceView.hidden = false;
+  document.body.classList.add("is-admin-workspace");
+  libraryState.detailBook = null;
+  if (updateHash) {
+    const targetHash = tab && tab !== "overview" ? `#admin/${encodeURIComponent(tab)}` : "#admin";
+    if (window.location.hash !== targetHash) {
+      history.replaceState(null, "", `${window.location.pathname}${targetHash}`);
+    }
+  }
+  updatePageMeta({
+    title: "Quản trị Hệ thống · Trạm Chữ",
+    description: "Bảng điều khiển thống kê và quản trị hệ thống Trạm Chữ."
+  });
+  window.scrollTo({ top: 0 });
+  bootstrapAdminPanel({ tab, autoAuth });
+}
+
+function exitAdminWorkspaceToReader({ markPreview = true } = {}) {
+  if (markPreview && isOwnerAdminEmail(authClient?.getUser?.()?.email)) {
+    setAdminPreviewingReader(true);
+  } else if (!markPreview) {
+    setAdminPreviewingReader(false);
+  }
+  if (els.adminWorkspaceView) els.adminWorkspaceView.hidden = true;
+  document.body.classList.remove("is-admin-workspace");
+  if (els.adminOpen) {
+    els.adminOpen.hidden = !isOwnerAdminEmail(authClient?.getUser?.()?.email);
+  }
+  if (window.location.pathname === "/admin" || window.location.pathname === "/admin/") {
+    history.replaceState(null, "", "/#catalog");
+  } else if (parseAdminTabFromHash() !== null) {
+    history.replaceState(null, "", `${window.location.pathname}#catalog`);
+  }
+  showLibrary();
 }
 
 // Anonymous counters for the admin panel. Deliberately once per browser session
@@ -1001,11 +1122,17 @@ async function applyLibraryManifest(manifest) {
   renderRankRail();
   renderCatalog();
   // A shared link (#read/<id>/<ch>, ?book=<id>&ch=<n>, #book/<id>) resolves once the catalog has arrived.
+  if (els.adminWorkspaceView && !els.adminWorkspaceView.hidden) return;
   const opened = await openFromUrl();
   if (!opened) alignHashedSection();
 }
 
 async function handleHashChange() {
+  const adminTab = parseAdminTabFromHash();
+  if (adminTab !== null) {
+    showAdminWorkspace({ tab: adminTab, updateHash: false, autoAuth: true });
+    return;
+  }
   if (window.location.hash === "#epub-studio" || window.location.hash === "#vip-epub") {
     showEpubStudioView({ updateHash: false });
     return;
@@ -1685,6 +1812,8 @@ function showEpubStudioView({ updateHash = true } = {}) {
   if (els.libraryView) els.libraryView.hidden = true;
   if (els.bookView) els.bookView.hidden = true;
   if (els.readerView) els.readerView.hidden = true;
+  if (els.adminWorkspaceView) els.adminWorkspaceView.hidden = true;
+  document.body.classList.remove("is-admin-workspace");
   if (els.epubStudioView) els.epubStudioView.hidden = false;
   libraryState.detailBook = null;
   if (updateHash) {
@@ -1702,6 +1831,8 @@ function showReader() {
   if (els.libraryView) els.libraryView.hidden = true;
   if (els.bookView) els.bookView.hidden = true;
   if (els.epubStudioView) els.epubStudioView.hidden = true;
+  if (els.adminWorkspaceView) els.adminWorkspaceView.hidden = true;
+  document.body.classList.remove("is-admin-workspace");
   if (els.readerView) els.readerView.hidden = false;
   window.scrollTo({ top: 0 });
   requestAnimationFrame(() => renderChapterControls({ ensureCurrent: true }));
@@ -1731,10 +1862,12 @@ function showLibrary() {
   if (els.readerView) els.readerView.hidden = true;
   if (els.bookView) els.bookView.hidden = true;
   if (els.epubStudioView) els.epubStudioView.hidden = true;
+  if (els.adminWorkspaceView) els.adminWorkspaceView.hidden = true;
+  document.body.classList.remove("is-admin-workspace");
   if (els.libraryView) els.libraryView.hidden = false;
   libraryState.detailBook = null;
   updatePageMeta();
-  if (window.location.hash.startsWith("#book/") || window.location.hash.startsWith("#read/") || window.location.hash === "#epub-studio" || window.location.hash === "#vip-epub") {
+  if (window.location.hash.startsWith("#book/") || window.location.hash.startsWith("#read/") || window.location.hash.startsWith("#admin") || window.location.hash === "#epub-studio" || window.location.hash === "#vip-epub") {
     history.replaceState(null, "", `${window.location.pathname}#catalog`);
   }
   window.scrollTo({ top: 0 });
@@ -1763,6 +1896,8 @@ async function showBookDetail(book, { updateHash = true } = {}) {
   if (els.libraryView) els.libraryView.hidden = true;
   if (els.readerView) els.readerView.hidden = true;
   if (els.epubStudioView) els.epubStudioView.hidden = true;
+  if (els.adminWorkspaceView) els.adminWorkspaceView.hidden = true;
+  document.body.classList.remove("is-admin-workspace");
   if (els.bookView) els.bookView.hidden = false;
   if (updateHash) history.replaceState(null, "", `${window.location.pathname}#book/${encodeURIComponent(book.id)}`);
   
@@ -2103,6 +2238,10 @@ function updateBookViewBookmark(book) {
 }
 
 async function openFromUrl() {
+  if (isAdminLocation()) {
+    showAdminWorkspace({ tab: parseAdminTabFromHash() || "overview", updateHash: false, autoAuth: true });
+    return true;
+  }
   if (window.location.hash === "#epub-studio" || window.location.hash === "#vip-epub") {
     showEpubStudioView({ updateHash: false });
     return true;

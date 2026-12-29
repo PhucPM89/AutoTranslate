@@ -22,24 +22,38 @@ function verifyPassword(password, encodedHash) {
   }
 }
 
-function issueSessionToken(secret) {
-  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_TTL_MS, nonce: crypto.randomBytes(12).toString("base64url") })).toString("base64url");
+function issueSessionToken(secret, options = {}) {
+  const ttlMs = Number.isFinite(Number(options?.ttlMs)) && Number(options.ttlMs) > 0
+    ? Number(options.ttlMs)
+    : SESSION_TTL_MS;
+  const data = {
+    exp: Date.now() + ttlMs,
+    nonce: crypto.randomBytes(12).toString("base64url")
+  };
+  if (options?.email) data.email = String(options.email).trim().toLowerCase();
+  if (options?.provider) data.provider = String(options.provider);
+  const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
   return `${payload}.${sign(payload, secret)}`;
 }
 
-function verifySessionToken(token, secret) {
+function readSessionToken(token, secret) {
   try {
-    if (!token || !secret) return false;
+    if (!token || !secret) return null;
     const [payload, signature] = token.split(".");
-    if (!payload || !signature) return false;
+    if (!payload || !signature) return null;
     const expected = Buffer.from(sign(payload, secret));
     const actual = Buffer.from(signature);
-    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return false;
+    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return null;
     const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return Number.isFinite(session.exp) && session.exp > Date.now();
+    if (!Number.isFinite(session.exp) || session.exp <= Date.now()) return null;
+    return session;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function verifySessionToken(token, secret) {
+  return Boolean(readSessionToken(token, secret));
 }
 
 function sign(payload, secret) {
@@ -51,6 +65,7 @@ module.exports = {
   createPasswordHash,
   verifyPassword,
   issueSessionToken,
+  readSessionToken,
   verifySessionToken,
   SESSION_TTL_MS
 };

@@ -160,7 +160,7 @@ function createAuthClient({ url, anonKey, storage, fetchImpl = fetch, now = () =
 }
 
 // Wires the header button and the dialog for Google login.
-function initAuth({ url, anonKey, els }) {
+function initAuth({ url, anonKey, els, isAdminEmail = null }) {
   const button = els.accountOpen;
   if (!url || !anonKey || !button) {
     if (button) button.hidden = true;
@@ -223,8 +223,12 @@ function initAuth({ url, anonKey, els }) {
 
   const fromLink = client.adoptFromUrl();
   if (fromLink.adopted) {
-    setMessage("Đăng nhập Google thành công.", "success");
-    els.authDialog?.showModal();
+    const email = String(client.getUser()?.email || "").trim().toLowerCase();
+    const skipReaderModal = typeof isAdminEmail === "function" && isAdminEmail(email);
+    if (!skipReaderModal) {
+      setMessage("Đăng nhập Google thành công.", "success");
+      els.authDialog?.showModal();
+    }
   } else if (fromLink.message) {
     setMessage(fromLink.message, "error");
     els.authDialog?.showModal();
@@ -246,6 +250,8 @@ function initAuth({ url, anonKey, els }) {
 
   els.authSignOut?.addEventListener("click", async () => {
     await client.signOut();
+    fetch("/api/admin/session", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
+    try { sessionStorage.removeItem("tramchu.adminPreviewReader"); } catch {}
     setMessage("Đã đăng xuất.", "success");
   });
 
