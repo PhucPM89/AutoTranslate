@@ -15233,7 +15233,8 @@ textarea,
    ========================================================================== */
 
 body.is-admin-workspace {
-  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   background: var(--bg);
 }
 
@@ -16277,4 +16278,661 @@ body.is-admin-workspace {
   .admin-auth-card {
     padding: 1.65rem 1.35rem;
   }
+}
+
+
+/* ==========================================================================
+   COMPLETE EDITORIAL LIGHT THEME (READER + ADMIN CONSOLE) & SCROLL FIX
+   ========================================================================== */
+
+body.is-admin-workspace {
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+
+.admin-sidebar-nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Light theme core tokens */
+body:not(.dark) {
+  --bg: #f6f5f1;
+  --app-bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-soft: #f0eee8;
+  --text: #18181b;
+  --muted: #52525b;
+  --border: rgba(24, 24, 27, 0.13);
+  --border-soft: rgba(24, 24, 27, 0.08);
+  --accent: #9e472a;
+  --accent-strong: #843820;
+}
+
+/* ---------- 1. READER LIBRARY, SPOTLIGHT, REALMS, RANK, CATALOG (LIGHT) ---------- */
+body:not(.dark) .library-view,
+body:not(.dark) .book-view {
+  background: var(--bg);
+  color: var(--text);
+}
+
+body:not(.dark) .library-topbar {
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid rgba(24, 24, 27, 0.09);
+  box-shadow: 0 2px 14px rgba(24, 24, 27, 0.04);
+}
+
+body:not(.dark) .library-brand .brand-title {
+  color: #18181b;
+}
+
+body:not(.dark) .library-nav .nav-link {
+  color: #52525b;
+}
+
+body:not(.dark) .library-nav .nav-link:hover,
+body:not(.dark) .library-nav .nav-link.active {
+  color: #9e472a;
+}
+
+body:not(.dark) .library-actions .icon-button {
+  color: #27272a;
+  background: rgba(24, 24, 27, 0.04);
+  border-color: rgba(24, 24, 27, 0.1);
+}
+
+body:not(.dark) .library-actions .icon-button:hover {
+  color: #9e472a;
+  background: rgba(158, 71, 42, 0.09);
+  border-color: rgba(158, 71, 42, 0.25);
+}
+
+body:not(.dark) .sanctuary-spotlight {
+  background: linear-gradient(160deg, #faf7f2 0%, #f3ede2 52%, #f6f5f1 100%);
+  border-bottom: 1px solid rgba(24, 24, 27, 0.08);
+  color: #18181b;
+}
+
+body:not(.dark) .sanctuary-spotlight::before {
+  background: radial-gradient(circle at 22% 28%, rgba(158, 71, 42, 0.08), transparent 55%);
+}
+
+body:not(.dark) .spotlight-kicker {
+  color: #9e472a;
+}
+
+body:not(.dark) .spotlight-subhead {
+  color: #52525b;
+}
+
+body:not(.dark) .spotlight-badge-genre {
+  background: rgba(158, 71, 42, 0.12);
+  color: #9e472a;
+  border-color: rgba(158, 71, 42, 0.26);
+}
+
+body:not(.dark) .spotlight-badge-status,
+body:not(.dark) .spotlight-badge-chapters {
+  background: rgba(24, 24, 27, 0.05);
+  color: #3f3f46;
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+body:not(.dark) .spotlight-title {
+  color: #18181b;
+  text-shadow: none;
+}
+
+body:not(.dark) .spotlight-author-line,
+body:not(.dark) .author-prefix {
+  color: #52525b;
+}
+
+body:not(.dark) .spotlight-author {
+  color: #9e472a;
+}
+
+body:not(.dark) .spotlight-excerpt {
+  color: #3f3f46;
+  border-left-color: #9e472a;
+}
+
+body:not(.dark) .spotlight-btn-read {
+  background: #9e472a;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(158, 71, 42, 0.22);
+}
+
+body:not(.dark) .spotlight-btn-detail {
+  background: #ffffff;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.18);
+}
+
+body:not(.dark) .spotlight-btn-detail:hover {
+  background: #f4f1ea;
+  border-color: #9e472a;
+  color: #9e472a;
+}
+
+body:not(.dark) .reel-hint {
+  color: #52525b;
+}
+
+body:not(.dark) .reel-item {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.1);
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.04);
+}
+
+body:not(.dark) .reel-item:hover,
+body:not(.dark) .reel-item.is-active {
+  background: #fffaf5;
+  border-color: rgba(158, 71, 42, 0.45);
+}
+
+body:not(.dark) .reel-item-title {
+  color: #18181b;
+}
+
+body:not(.dark) .reel-item-genre {
+  color: #52525b;
+}
+
+/* Realms */
+body:not(.dark) .realms-title,
+body:not(.dark) .rank-section h2,
+body:not(.dark) .catalog-section h2 {
+  color: #18181b;
+}
+
+body:not(.dark) .realms-desc,
+body:not(.dark) .rank-subtitle {
+  color: #52525b;
+}
+
+body:not(.dark) .realm-card {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.1);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04);
+}
+
+body:not(.dark) .realm-card:hover {
+  background: #fffcf8;
+  border-color: rgba(158, 71, 42, 0.4);
+  box-shadow: 0 10px 24px rgba(24, 24, 27, 0.08);
+}
+
+body:not(.dark) .realm-name {
+  color: #18181b;
+}
+
+body:not(.dark) .realm-tagline {
+  color: #52525b;
+}
+
+body:not(.dark) .realm-icon {
+  color: #9e472a;
+  background: rgba(158, 71, 42, 0.09);
+}
+
+/* Rank Champion & Contenders */
+body:not(.dark) .rank-champion-stage {
+  background: linear-gradient(145deg, #ffffff 0%, #faf6ef 100%);
+  border: 1px solid rgba(24, 24, 27, 0.11);
+  box-shadow: 0 12px 32px rgba(24, 24, 27, 0.06);
+}
+
+body:not(.dark) .champion-rank-pill,
+body:not(.dark) .champion-status-pill {
+  background: rgba(24, 24, 27, 0.06);
+  color: #27272a;
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+body:not(.dark) .champion-title,
+body:not(.dark) .contender-title {
+  color: #18181b;
+}
+
+body:not(.dark) .champion-author,
+body:not(.dark) .champion-quote,
+body:not(.dark) .champion-stat .stat-label,
+body:not(.dark) .contenders-hint,
+body:not(.dark) .contender-status,
+body:not(.dark) .contender-author,
+body:not(.dark) .contender-action-icon {
+  color: #52525b;
+}
+
+body:not(.dark) .champion-stat strong {
+  color: #18181b;
+}
+
+body:not(.dark) .champion-detail-btn {
+  background: #ffffff;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.18);
+}
+
+body:not(.dark) .rank-contenders-stack {
+  background: #ffffff;
+  border: 1px solid rgba(24, 24, 27, 0.1);
+}
+
+body:not(.dark) .contender-card {
+  background: #faf9f6;
+  border-color: rgba(24, 24, 27, 0.08);
+}
+
+body:not(.dark) .contender-card:hover {
+  background: #fff7f0;
+  border-color: rgba(158, 71, 42, 0.35);
+}
+
+body:not(.dark) .contender-rank-badge {
+  color: #18181b;
+  background: rgba(24, 24, 27, 0.08);
+}
+
+/* Catalog Book Cards */
+body:not(.dark) .book-card {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.1);
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04);
+}
+
+body:not(.dark) .book-card:hover {
+  border-color: rgba(158, 71, 42, 0.38);
+  box-shadow: 0 12px 26px rgba(24, 24, 27, 0.08);
+}
+
+body:not(.dark) .book-card h3,
+body:not(.dark) .book-card .book-title {
+  color: #18181b;
+}
+
+body:not(.dark) .book-card .book-author,
+body:not(.dark) .book-card .book-description,
+body:not(.dark) .book-card.is-editorial-lead .book-description {
+  color: #52525b;
+}
+
+/* Reader dialogs, TTS bar, comments & rank hub in light mode */
+body:not(.dark) .tts-audio-bar {
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid rgba(24, 24, 27, 0.12);
+  color: #18181b;
+  box-shadow: 0 -6px 24px rgba(24, 24, 27, 0.08);
+}
+
+body:not(.dark) .tts-chapter-title,
+body:not(.dark) .tts-btn,
+body:not(.dark) .tts-btn-sub {
+  color: #18181b;
+}
+
+body:not(.dark) .tts-status {
+  color: #52525b;
+}
+
+body:not(.dark) .tts-select {
+  background: #f4f4f2;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.16);
+}
+
+body:not(.dark) .tts-select option {
+  background: #ffffff;
+  color: #18181b;
+}
+
+body:not(.dark) .sleep-timer-dialog,
+body:not(.dark) .qr-dialog,
+body:not(.dark) .glossary-dialog,
+body:not(.dark) .reader-report-dialog,
+body:not(.dark) .comments-drawer,
+body:not(.dark) .sponsor-dialog,
+body:not(.dark) .rank-school-dialog,
+body:not(.dark) .auth-dialog {
+  background: #ffffff;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.14);
+}
+
+body:not(.dark) .sleep-option-btn,
+body:not(.dark) .report-option-btn,
+body:not(.dark) .reader-report-textarea,
+body:not(.dark) .glossary-form input,
+body:not(.dark) .comment-form,
+body:not(.dark) .comment-author-input,
+body:not(.dark) .comment-content-input,
+body:not(.dark) .nickname-input,
+body:not(.dark) .school-card {
+  background: #f6f5f1;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.14);
+}
+
+body:not(.dark) .reader-report-header h3,
+body:not(.dark) .reader-report-quote,
+body:not(.dark) .sponsor-option-info strong,
+body:not(.dark) .sponsor-meta-card h5,
+body:not(.dark) .sponsor-meta-card li strong,
+body:not(.dark) .sponsor-contact-title,
+body:not(.dark) .current-rank-title,
+body:not(.dark) .school-select-title,
+body:not(.dark) .school-card-header strong,
+body:not(.dark) .exp-guide-title,
+body:not(.dark) .rank-hub-title-group h3,
+body:not(.dark) .nickname-label,
+body:not(.dark) .podium-name,
+body:not(.dark) .lb-name,
+body:not(.dark) .my-standing-name-row strong,
+body:not(.dark) .quote-dialog-header h2 {
+  color: #18181b;
+}
+
+body:not(.dark) .sponsor-subhead,
+body:not(.dark) .sponsor-policy-note,
+body:not(.dark) .school-card-path,
+body:not(.dark) .my-standing-info small,
+body:not(.dark) .instant-banner-text p {
+  color: #52525b;
+}
+
+body:not(.dark) .sponsor-slot-inner {
+  background: #faf9f6;
+  border-color: rgba(24, 24, 27, 0.12);
+  color: #18181b;
+}
+
+body:not(.dark) .rank-hub-tab,
+body:not(.dark) .leaderboard-pill {
+  color: #52525b;
+}
+
+body:not(.dark) .rank-hub-tab.active,
+body:not(.dark) .leaderboard-pill.active {
+  color: #9e472a;
+  background: rgba(158, 71, 42, 0.1);
+}
+
+body:not(.dark) .streak-badge,
+body:not(.dark) .reader-rank-badge {
+  background: rgba(24, 24, 27, 0.05);
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+/* ---------- 2. ADMIN CONSOLE COMPLETE LIGHT THEME ---------- */
+body:not(.dark) .overview-range-switch .range-btn.active {
+  background: #9e472a;
+  color: #ffffff;
+}
+
+body:not(.dark) .admin-health-pill {
+  background: rgba(5, 150, 105, 0.1);
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.25);
+}
+
+body:not(.dark) .pipeline-badge.is-live {
+  background: rgba(5, 150, 105, 0.12);
+  color: #047857;
+}
+
+body:not(.dark) .pipeline-badge.is-warn {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+body:not(.dark) .admin-logout-btn {
+  color: #dc2626;
+}
+
+/* Translate AI Panel (Light) */
+body:not(.dark) .trans-focus-card,
+body:not(.dark) .trans-qa-console,
+body:not(.dark) .trans-stop-box,
+body:not(.dark) .trans-next-teaser-card,
+body:not(.dark) .trans-focus-picker,
+body:not(.dark) .trans-spec-item,
+body:not(.dark) .trans-activity-row,
+body:not(.dark) .trans-qa-item,
+body:not(.dark) .translate-metrics-grid .stat-card {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.11);
+  color: #18181b;
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.03);
+}
+
+body:not(.dark) .trans-focus-title,
+body:not(.dark) .trans-stop-title,
+body:not(.dark) .trans-qa-head h4,
+body:not(.dark) .trans-qa-list-wrap h5,
+body:not(.dark) .trans-qa-item strong,
+body:not(.dark) .trans-spec-val,
+body:not(.dark) .trans-next-title,
+body:not(.dark) .trans-activity-title,
+body:not(.dark) .trans-focus-picker label strong {
+  color: #18181b;
+}
+
+body:not(.dark) .trans-focus-desc,
+body:not(.dark) .trans-stop-desc,
+body:not(.dark) .trans-spec-label,
+body:not(.dark) .trans-spec-sub,
+body:not(.dark) .trans-heartbeat,
+body:not(.dark) .trans-activity-time,
+body:not(.dark) .trans-qa-item small,
+body:not(.dark) .trans-focus-picker-hint {
+  color: #52525b;
+}
+
+body:not(.dark) .trans-mode-badge {
+  background: rgba(158, 71, 42, 0.1);
+  color: #9e472a;
+  border-color: rgba(158, 71, 42, 0.25);
+}
+
+body:not(.dark) .trans-focus-pill {
+  background: #f4f3ef;
+  color: #27272a;
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+body:not(.dark) .trans-focus-pill.highlight-green {
+  background: rgba(5, 150, 105, 0.1);
+  color: #047857;
+  border-color: rgba(5, 150, 105, 0.25);
+}
+
+body:not(.dark) .trans-focus-pill.highlight-blue,
+body:not(.dark) .trans-focus-pill.highlight-cyan {
+  background: rgba(2, 132, 199, 0.1);
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.25);
+}
+
+body:not(.dark) .trans-focus-pill.highlight-purple {
+  background: rgba(124, 58, 237, 0.1);
+  color: #6d28d9;
+  border-color: rgba(124, 58, 237, 0.25);
+}
+
+body:not(.dark) .trans-focus-picker select {
+  background: #ffffff;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.18);
+}
+
+/* API Keys Panel (Light) */
+body:not(.dark) .keys-summary-card,
+body:not(.dark) .key-card,
+body:not(.dark) .add-key-form {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.11);
+  color: #18181b;
+}
+
+body:not(.dark) .keys-summary-item strong,
+body:not(.dark) .key-card-masked {
+  color: #18181b;
+}
+
+body:not(.dark) .add-key-input {
+  background: #f6f5f1;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.16);
+}
+
+body:not(.dark) .key-quota-pill {
+  background: #f4f3ef;
+  color: #27272a;
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+/* Audio Panel (Light) */
+body:not(.dark) .audio-summary-card,
+body:not(.dark) .audio-action-card,
+body:not(.dark) .audio-book-status-banner,
+body:not(.dark) .audio-empty-state,
+body:not(.dark) .audio-job-card {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.11);
+  color: #18181b;
+}
+
+body:not(.dark) .audio-summary-item strong,
+body:not(.dark) .audio-status-title,
+body:not(.dark) .audio-checkbox-label,
+body:not(.dark) .audio-book-field > span,
+body:not(.dark) .audio-jobs-header h4,
+body:not(.dark) .audio-empty-title,
+body:not(.dark) .audio-job-title {
+  color: #18181b;
+}
+
+body:not(.dark) .audio-book-field select,
+body:not(.dark) .audio-start-ch-label input[type="number"] {
+  background: #f6f5f1;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.18);
+}
+
+body:not(.dark) .audio-job-meta-pill {
+  background: #f4f3ef;
+  color: #27272a;
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+/* Users & Community Panel (Light) */
+body:not(.dark) .users-summary-grid .stat-card,
+body:not(.dark) .users-table-wrap,
+body:not(.dark) .community-table-wrap {
+  background: #ffffff;
+  border-color: rgba(24, 24, 27, 0.11);
+  color: #18181b;
+}
+
+body:not(.dark) .users-summary-grid .stat-value,
+body:not(.dark) .user-display-name,
+body:not(.dark) .user-last-active,
+body:not(.dark) .user-exp-val,
+body:not(.dark) .user-chapters-val,
+body:not(.dark) .comment-bubble-text {
+  color: #18181b;
+}
+
+body:not(.dark) .users-summary-grid .stat-label,
+body:not(.dark) .users-summary-grid .stat-sub,
+body:not(.dark) .user-email-text,
+body:not(.dark) .user-id-text,
+body:not(.dark) .user-joined-date {
+  color: #52525b;
+}
+
+body:not(.dark) .users-search-box input,
+body:not(.dark) .users-school-select {
+  background: #ffffff;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.18);
+}
+
+body:not(.dark) .user-bookmarks-tag,
+body:not(.dark) .comment-chapter-badge {
+  background: #f4f3ef;
+  color: #27272a;
+  border-color: rgba(24, 24, 27, 0.12);
+}
+
+body:not(.dark) .users-table thead {
+  background: #f6f5f1;
+}
+
+body:not(.dark) .users-table th {
+  color: #52525b;
+}
+
+body:not(.dark) .users-table tbody tr:hover {
+  background: #faf9f6;
+}
+
+/* Books & Bilingual Editor (Light) */
+body:not(.dark) .bilingual-jump-wrap,
+body:not(.dark) .bilingual-jump-input,
+body:not(.dark) .bilingual-chapter-select {
+  background: #ffffff;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.18);
+}
+
+body:not(.dark) .bilingual-chapter-select option {
+  background: #ffffff;
+  color: #18181b;
+}
+
+body:not(.dark) .bilingual-content-view.zh-text {
+  color: #27272a;
+}
+
+/* EPUB Studio (Light) */
+body:not(.dark) .studio-topbar,
+body:not(.dark) .studio-auth-card,
+body:not(.dark) .studio-sidebar,
+body:not(.dark) .studio-sidebar-top,
+body:not(.dark) .studio-reader-toolbar,
+body:not(.dark) .studio-paper,
+body:not(.dark) .studio-reader-bottombar {
+  background: #ffffff;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.11);
+}
+
+body:not(.dark) .studio-search-bar,
+body:not(.dark) .studio-search-bar input,
+body:not(.dark) .studio-filter-row select,
+body:not(.dark) .studio-top-input-wrap select,
+body:not(.dark) .studio-view-tabs {
+  background: #f6f5f1;
+  color: #18181b;
+  border-color: rgba(24, 24, 27, 0.14);
+}
+
+body:not(.dark) .studio-sidebar-book-title,
+body:not(.dark) .studio-ch-indicator,
+body:not(.dark) .studio-document-text,
+body:not(.dark) .studio-untranslated-prompt h4,
+body:not(.dark) .dropzone-text h3 {
+  color: #18181b;
+}
+
+body:not(.dark) .studio-chapter-item {
+  color: #3f3f46;
+}
+
+body:not(.dark) .studio-chapter-item.active {
+  background: rgba(158, 71, 42, 0.1);
+  color: #9e472a;
 }

@@ -1049,7 +1049,7 @@ function renderCrawlerSearchResults(results) {
   if (!results.length) { els.crawlerSearchResults.innerHTML = '<p class="stats-empty">Không tìm thấy bộ phù hợp.</p>'; return; }
   els.crawlerSearchResults.innerHTML = results.map((book) => {
     const sourceTag = book.source === "bianhua" ? "Bianhuaxs" : book.source === "qidian" ? "Qidian" : "Fanqie";
-    const authorLine = book.author ? `${book.author} · ` : "";
+    const authorLine = book.author ? `${book.author}, ` : "";
     return `<article class="crawler-preview-card">
       <div class="crawler-preview-cover">${book.cover && /^https:\/\//.test(book.cover) ? `<img src="${escapeHtml(book.cover)}" alt="Bìa ${escapeHtml(book.title)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.onerror=null;this.parentElement.innerHTML='<span>📚</span>';">` : '<span>📚</span>'}</div>
       <div>
@@ -1161,12 +1161,12 @@ function describeCrawlerReach() {
   const genres = els.crawlerForm.querySelectorAll('[name="crawlerCategory"]:checked').length;
   if (!minWords) {
     els.crawlerReach.textContent = genres
-      ? `${genres} thể loại · bộ lọc độ dài đang tắt nên crawler phải tự kiểm tra số chương từng truyện.`
+      ? `${genres} thể loại, bộ lọc độ dài đang tắt nên crawler phải tự kiểm tra số chương từng truyện.`
       : "Hãy chọn ít nhất một thể loại.";
     return;
   }
   const floor = Math.floor(minWords / 2200);
-  els.crawlerReach.textContent = `${genres} thể loại · mỗi truyện có tối thiểu ~${minWords.toLocaleString("vi-VN")} chữ (khoảng ${floor}+ chương). Fanqie lọc sẵn nên không cần quét từng truyện.`;
+  els.crawlerReach.textContent = `${genres} thể loại, mỗi truyện có tối thiểu ~${minWords.toLocaleString("vi-VN")} chữ (khoảng ${floor}+ chương). Fanqie lọc sẵn nên không cần quét từng truyện.`;
 }
 
 async function loadAnalytics() {
@@ -1214,7 +1214,7 @@ function renderAnalytics(data = {}) {
     card.className = "stats-card";
     appendText(card, "span", "stats-card-label", tile.label);
     appendText(card, "strong", "stats-card-value", `${formatCount(tile.readers)} độc giả`);
-    appendText(card, "small", "stats-card-meta", `${formatCount(tile.reads)} chương đã đọc · ${tile.sub}`);
+    appendText(card, "small", "stats-card-meta", `${formatCount(tile.reads)} chương đã đọc, ${tile.sub}`);
     grid.appendChild(card);
   });
   els.statsGrid.replaceChildren(grid);
@@ -1392,7 +1392,7 @@ function renderQaReports(reports) {
     <article class="trans-qa-item">
       <div>
         <strong>${escapeHtml(item.bookTitle || item.bookId || "Không rõ truyện")}</strong>
-        <span>Chương ${chNum.toLocaleString("vi-VN")} · đoạn ${(parIdx + 1).toLocaleString("vi-VN")}</span>
+        <span>Chương ${chNum.toLocaleString("vi-VN")}, đoạn ${(parIdx + 1).toLocaleString("vi-VN")}</span>
       </div>
       <p>${escapeHtml(item.selectedText || item.note || "")}</p>
       ${item.note ? `<small>${escapeHtml(item.note)}</small>` : ""}
@@ -1415,7 +1415,7 @@ function renderQaFailed(rows) {
     <article class="trans-qa-item">
       <div>
         <strong>${escapeHtml(item.bookTitle || item.bookId || "Không rõ truyện")}</strong>
-        <span>Chương ${Number(item.chapter || 0).toLocaleString("vi-VN")} · ${escapeHtml(item.status || "failed")} · ${Number(item.attempts || 0)} lần</span>
+        <span>Chương ${Number(item.chapter || 0).toLocaleString("vi-VN")}, ${escapeHtml(item.status || "failed")}, ${Number(item.attempts || 0)} lần</span>
       </div>
       <p>${escapeHtml(item.lastError || "Chưa có mô tả lỗi.")}</p>
       <div class="trans-qa-item-actions">
@@ -1561,7 +1561,7 @@ function renderTranslateStatus(status = {}) {
   const heartbeatStale = Boolean(beat && Date.now() - new Date(beat).getTime() > 5 * 60 * 1000);
   if (els.transHeartbeatText) {
     els.transHeartbeatText.textContent = beat
-      ? `${heartbeatStale ? "⚠️ Mất tín hiệu" : "Nhịp tim"}: ${describeAge(beat)}`
+      ? `${heartbeatStale ? "Mất tín hiệu" : "Nhịp tim"}: ${describeAge(beat)}`
       : "Nhịp tim: Đang chờ";
   }
 
@@ -1586,19 +1586,19 @@ function renderTranslateStatus(status = {}) {
   if (els.transWorkerStatusBadge) {
     if (isRunning) {
       els.transWorkerStatusBadge.className = "worker-alive-badge is-online";
-      els.transWorkerStatusBadge.textContent = "🟢 ONLINE (24/7)";
+      els.transWorkerStatusBadge.textContent = "ONLINE (24/7)";
     } else if (isQuotaPaused) {
       els.transWorkerStatusBadge.className = "worker-alive-badge is-paused";
-      els.transWorkerStatusBadge.textContent = "🟡 CHỜ QUOTA";
+      els.transWorkerStatusBadge.textContent = "CHỜ QUOTA";
     } else if (isAllKeysDead) {
       els.transWorkerStatusBadge.className = "worker-alive-badge is-offline";
-      els.transWorkerStatusBadge.textContent = "🔴 LỖI KEY";
+      els.transWorkerStatusBadge.textContent = "LỖI KEY";
     } else if (isCompleted) {
       els.transWorkerStatusBadge.className = "worker-alive-badge is-online";
-      els.transWorkerStatusBadge.textContent = "🎉 HOÀN TẤT";
+      els.transWorkerStatusBadge.textContent = "HOÀN TẤT";
     } else {
       els.transWorkerStatusBadge.className = "worker-alive-badge is-offline";
-      els.transWorkerStatusBadge.textContent = "🔴 OFFLINE";
+      els.transWorkerStatusBadge.textContent = "OFFLINE";
     }
   }
 
@@ -1641,7 +1641,7 @@ function renderTranslateStatus(status = {}) {
     const lastErr = String(status.lastError || "").trim();
     const stalled = activityState === "waiting_quota" || activityState === "retrying" || isQuotaPaused;
     if (lastErr && stalled) {
-      stateMsg += ` · Lỗi gần nhất: ${lastErr}`;
+      stateMsg += `, Lỗi gần nhất: ${lastErr}`;
     }
     els.translateStateMessage.textContent = stateMsg;
   }
@@ -1650,14 +1650,14 @@ function renderTranslateStatus(status = {}) {
       ? "Worker có thể đã dừng"
       : activityState === "waiting_quota"
         ? status.resumesAt
-          ? `Không gửi request · tiếp tục ${new Date(status.resumesAt).toLocaleString("vi-VN")}`
-          : "Đang chờ quota · không gửi request"
+          ? `Không gửi request, tiếp tục ${new Date(status.resumesAt).toLocaleString("vi-VN")}`
+          : "Đang chờ quota, không gửi request"
       : activityState === "translating"
       ? "Đang gọi AI"
       : activityState === "progress"
         ? "Vừa lưu chương mới"
         : activityState === "retrying"
-          ? "Đang retry · chưa có đầu ra"
+          ? "Đang retry, chưa có đầu ra"
           : isRunning ? "Worker còn hoạt động" : "Không có lượt dịch";
     els.transLiveState.lastChild.textContent = ` ${label}`;
     els.transLiveState.dataset.activity = heartbeatStale && isRunning ? "stale" : activityState || (isRunning ? "alive" : "idle");
@@ -1674,7 +1674,7 @@ function renderTranslateStatus(status = {}) {
 
   const sessionCount = Number(status.translatedThisRun || status.sessionChaptersTranslated || 0);
   if (els.transSessionCountBadge) {
-    els.transSessionCountBadge.textContent = `⚡ Phiên này: +${sessionCount.toLocaleString("vi-VN")} chương`;
+    els.transSessionCountBadge.textContent = `Phiên này: +${sessionCount.toLocaleString("vi-VN")} chương`;
   }
   const currentCh = status.currentChapter || status.currentChapterNum || "";
   if (els.transCurrentChapterNameBadge) {
@@ -1683,21 +1683,21 @@ function renderTranslateStatus(status = {}) {
     const verb = activityState === "waiting_quota"
       ? "Đang chờ quota"
       : activityState === "retrying" ? "Đang retry" : activityState === "progress" ? "Vừa xong" : "Đang xử lý";
-    els.transCurrentChapterNameBadge.textContent = chapterText ? `📖 ${verb}: Chương ${chapterText}` : "📖 Đang sẵn sàng";
+    els.transCurrentChapterNameBadge.textContent = chapterText ? `${verb}: Chương ${chapterText}` : "Đang sẵn sàng";
   }
   if (els.transAttemptCountBadge) {
     const attempts = Number(status.spentRequests || 0);
     const currentAttempt = Number(status.currentAttempt || 0);
-    els.transAttemptCountBadge.textContent = `🔄 Lượt xử lý: ${attempts}${currentAttempt ? ` · lần ${currentAttempt} của chương` : ""}`;
+    els.transAttemptCountBadge.textContent = `Lượt xử lý: ${attempts}${currentAttempt ? `, lần ${currentAttempt} của chương` : ""}`;
   }
   if (els.transLastSuccessBadge) {
     if (status.lastSuccessAt) {
       const chapter = Number(status.lastSuccessfulChapter || 0);
-      els.transLastSuccessBadge.textContent = `✅ Thành công gần nhất${chapter ? `: Chương ${chapter}` : ""} · ${describeAge(status.lastSuccessAt)}`;
+      els.transLastSuccessBadge.textContent = `Thành công gần nhất${chapter ? `: Chương ${chapter}` : ""}, ${describeAge(status.lastSuccessAt)}`;
     } else {
       els.transLastSuccessBadge.textContent = hasProgressThisRun
-        ? `✅ Phiên này đã lưu ${sessionCount} chương`
-        : `⚠️ Chưa có chương thành công${status.startedAt ? ` sau ${describeAge(status.startedAt)}` : " trong phiên"}`;
+        ? `Phiên này đã lưu ${sessionCount} chương`
+        : `Chưa có chương thành công${status.startedAt ? ` sau ${describeAge(status.startedAt)}` : " trong phiên"}`;
     }
   }
 
@@ -1717,7 +1717,7 @@ function renderTranslateStatus(status = {}) {
     els.transStatSpeed.textContent = speed > 0
       ? `Tốc độ thực: ${speed} ch/phút (~${Math.round(speed * 60).toLocaleString("vi-VN")} ch/giờ)`
       : isRunning
-        ? "Tốc độ thực: 0 chương/giờ · chưa có đầu ra thành công"
+        ? "Tốc độ thực: 0 chương/giờ, chưa có đầu ra thành công"
         : "Tốc độ thực: 0 chương/giờ";
   }
 
@@ -1759,8 +1759,8 @@ function renderTranslateStatus(status = {}) {
       const parts = [`${ready}/${keys} key sẵn sàng`];
       if (daily) parts.push(`${daily} hết quota ngày`);
       if (cooldown) parts.push(`${cooldown} đang nghỉ`);
-      if (dead) parts.push(`⚠️ ${dead} key lỗi/khoá — cần thay`);
-      els.transStatKeysActive.textContent = parts.join(" · ");
+      if (dead) parts.push(`${dead} key lỗi/khoá — cần thay`);
+      els.transStatKeysActive.textContent = parts.join(", ");
     } else {
       els.transStatKeysActive.textContent = `${keys} Keys đủ điều kiện`;
     }
@@ -1922,9 +1922,9 @@ function renderCrawlerStatus(status = {}) {
   parts.push(`đã thêm ${status.published || 0}`);
   if (status.failed) parts.push(`lỗi ${status.failed}`);
   const stale = beat && Date.now() - new Date(beat).getTime() > 5 * 60 * 1000;
-  if (status.state === "running" && stale) parts.push("⚠ không có nhịp mới, có thể đã dừng");
+  if (status.state === "running" && stale) parts.push("Không có nhịp mới, có thể đã dừng");
   if (els.crawlerStateMeta) {
-    els.crawlerStateMeta.textContent = parts.join(" · ");
+    els.crawlerStateMeta.textContent = parts.join(", ");
   }
 
   // Active error or pause warning banner
@@ -1934,7 +1934,7 @@ function renderCrawlerStatus(status = {}) {
       const isQuota = status.state === "paused_quota";
       els.crawlerAlert.className = `crawler-alert ${isQuota ? "warning" : "error"}`;
       els.crawlerAlert.innerHTML = `
-        <div class="crawler-alert-icon">${isQuota ? "⏳" : "⚠️"}</div>
+        
         <div class="crawler-alert-content">
           <strong>${isQuota ? "Tạm dừng cào do hết hạn mức API dịch" : "Tiến trình cào truyện gặp sự cố"}</strong>
           <p>${escapeHtml(status.message || "Đã xảy ra lỗi trong quá trình cào.")}</p>
@@ -2141,7 +2141,7 @@ async function loadAdminOverview(force = false) {
       renderAdminOverview();
       if (els.overviewUpdated) {
         const now = new Date();
-        els.overviewUpdated.textContent = `Cập nhật lúc ${now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · Dữ liệu trực tiếp từ Drive, Supabase & Workers`;
+        els.overviewUpdated.textContent = `Cập nhật lúc ${now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}, Dữ liệu trực tiếp từ Drive, Supabase & Workers`;
       }
     } catch (error) {
       setStatus(error.message || "Không tải được tổng quan hệ thống.", true);
@@ -2192,23 +2192,23 @@ function renderAdminOverview() {
   const totalKeys = Number(overviewState.keys?.totalKeys || 0);
 
   if (els.kpiTotalBooks) els.kpiTotalBooks.textContent = formatCount(totalBooks);
-  if (els.kpiBooksSub) els.kpiBooksSub.textContent = `${formatCount(completedBooks)} hoàn thành · ${formatCount(inProgressBooks)} đang dịch`;
+  if (els.kpiBooksSub) els.kpiBooksSub.textContent = `${formatCount(completedBooks)} hoàn thành, ${formatCount(inProgressBooks)} đang dịch`;
 
   if (els.kpiTranslatedChapters) els.kpiTranslatedChapters.textContent = `${formatCount(translatedChapters)}`;
   if (els.kpiTranslateSub) els.kpiTranslateSub.textContent = `${translatePct}% trên tổng ${formatCount(totalChapters)} chương`;
   if (els.kpiTranslateBar) els.kpiTranslateBar.style.width = `${translatePct}%`;
 
   if (els.kpiReaders30d) els.kpiReaders30d.textContent = formatCount(readers30d);
-  if (els.kpiReadersSub) els.kpiReadersSub.textContent = `Hôm nay: ${formatCount(readersToday)} · 7 ngày: ${formatCount(readers7d)}`;
+  if (els.kpiReadersSub) els.kpiReadersSub.textContent = `Hôm nay: ${formatCount(readersToday)}, 7 ngày: ${formatCount(readers7d)}`;
 
   if (els.kpiReads30d) els.kpiReads30d.textContent = formatCount(reads30d);
-  if (els.kpiReadsSub) els.kpiReadsSub.textContent = `Hôm nay: ${formatCount(readsToday)} · TB ${avgReadsPerReader} ch/người`;
+  if (els.kpiReadsSub) els.kpiReadsSub.textContent = `Hôm nay: ${formatCount(readsToday)}, TB ${avgReadsPerReader} ch/người`;
 
   if (els.kpiUsersTotal) els.kpiUsersTotal.textContent = formatCount(totalUsers);
-  if (els.kpiUsersSub) els.kpiUsersSub.textContent = `${formatCount(active7dUsers)} hoạt động 7d · ${formatCount(bookmarksTotal)} lưu tủ`;
+  if (els.kpiUsersSub) els.kpiUsersSub.textContent = `${formatCount(active7dUsers)} hoạt động 7d, ${formatCount(bookmarksTotal)} lưu tủ`;
 
-  if (els.kpiInfraStatus) els.kpiInfraStatus.textContent = `${totalKeys} Keys · ${activeAudioJobs} Audio`;
-  if (els.kpiInfraSub) els.kpiInfraSub.textContent = `${doneAudioJobs} bộ Audio hoàn tất · ${audioJobs.length} tiến trình`;
+  if (els.kpiInfraStatus) els.kpiInfraStatus.textContent = `${totalKeys} Keys / ${activeAudioJobs} Audio`;
+  if (els.kpiInfraSub) els.kpiInfraSub.textContent = `${doneAudioJobs} bộ Audio hoàn tất, ${audioJobs.length} tiến trình`;
 
   // Update live health pill in topbar
   if (els.healthPill) {
@@ -2233,7 +2233,7 @@ function renderOverviewTrafficChart() {
     const slice = days.slice(0, overviewState.rangeDays || 14);
     const totalReads = slice.reduce((acc, d) => acc + Number(d.reads || 0), 0);
     const totalSessions = slice.reduce((acc, d) => acc + Number(d.sessions || d.visits || 0), 0);
-    els.overviewTrafficCaption.textContent = `${slice.length || overviewState.rangeDays} ngày gần nhất: ${formatCount(totalSessions)} độc giả · ${formatCount(totalReads)} lượt đọc chương`;
+    els.overviewTrafficCaption.textContent = `${slice.length || overviewState.rangeDays} ngày gần nhất: ${formatCount(totalSessions)} độc giả, ${formatCount(totalReads)} lượt đọc chương`;
   }
 }
 
@@ -2282,7 +2282,7 @@ function renderTrafficSvgChart(container, rawDays = [], rangeDays = 14) {
     const dayShort = String(d.day || "").slice(5);
 
     bars.push(
-      `<rect x="${(cx - barW / 2).toFixed(1)}" y="${barY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, barH).toFixed(1)}" rx="3" class="chart-bar-reads"><title>${escapeHtml(d.day)}: ${formatCount(reads)} lượt đọc · ${formatCount(sessions)} độc giả</title></rect>`
+      `<rect x="${(cx - barW / 2).toFixed(1)}" y="${barY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, barH).toFixed(1)}" rx="3" class="chart-bar-reads"><title>${escapeHtml(d.day)}: ${formatCount(reads)} lượt đọc, ${formatCount(sessions)} độc giả</title></rect>`
     );
 
     const sy = padT + innerH - (sessions / maxY) * innerH;
@@ -2333,7 +2333,7 @@ function renderOverviewGenreBreakdown(books = []) {
     return `<div class="genre-bar-row">
       <div class="genre-bar-meta">
         <strong>${escapeHtml(item.genre)}</strong>
-        <span>${item.count} truyện · dịch ${covPct}%</span>
+        <span>${item.count} truyện, dịch ${covPct}%</span>
       </div>
       <div class="genre-bar-track"><span style="width:${widthPct}%"></span></div>
     </div>`;
@@ -2396,7 +2396,7 @@ function renderOverviewPipelines() {
   const totalKeys = Number(keysData.totalKeys || 0);
   const keysTone = totalKeys > 0 ? "is-live" : "is-warn";
   const keysDetail = totalKeys > 0
-    ? `${totalKeys} API keys · Model ${keysData.activeModel || "gemini"}`
+    ? `${totalKeys} API keys, Model ${keysData.activeModel || "gemini"}`
     : "Chưa cấu hình API Key dịch thuật.";
 
   const cards = [
@@ -2427,7 +2427,7 @@ function renderAudioBookOptions() {
   els.audioBook.replaceChildren(...(adminCatalog.books || []).map((book) => {
     const option = document.createElement("option");
     option.value = book.id;
-    option.textContent = `${book.title || book.id} · ${Number(book.chapterCount || book.totalChapters || 0).toLocaleString("vi-VN")} chương`;
+    option.textContent = `${book.title || book.id}, ${Number(book.chapterCount || book.totalChapters || 0).toLocaleString("vi-VN")} chương`;
     return option;
   }));
   handleAudioBookSelectionChange();
@@ -2637,7 +2637,7 @@ function renderAudioJobs(jobs) {
           <span style="width:${progress}%"></span>
         </div>
         <div class="audio-job-meta">
-          <span class="audio-job-meta-pill"><svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path></svg>${Number(job.completedChapters || 0).toLocaleString("vi-VN")}/${Number(job.totalChapters || 0).toLocaleString("vi-VN")} chương · ${progress}%</span>
+          <span class="audio-job-meta-pill"><svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"></path></svg>${Number(job.completedChapters || 0).toLocaleString("vi-VN")}/${Number(job.totalChapters || 0).toLocaleString("vi-VN")} chương, ${progress}%</span>
           <small>${escapeHtml(job.stageMessage || "")}</small>
         </div>
         ${job.error ? `<p class="crawler-warning">${escapeHtml(job.error)}</p>` : ""}
@@ -2769,13 +2769,13 @@ function renderKeysList(keys, isPingResult = false) {
       ? `<span class="ping-badge ${k.ok ? "ping-fast" : "ping-fail"}">${k.latencyMs}ms</span>`
       : '<span class="ping-badge">Chưa ping</span>';
 
-    let statusBadge = '<span class="key-status-badge is-ready">🟢 Sẵn sàng (24/7)</span>';
+    let statusBadge = '<span class="key-status-badge is-ready">Sẵn sàng (24/7)</span>';
     if (k.status === "tpd_limited") {
-      statusBadge = `<span class="key-status-badge is-warning" title="${escapeHtml(k.error || "Hết hạn mức Quota RPD/TPD ngày")}">🟡 Hết Quota (RPD/TPD)</span>`;
+      statusBadge = `<span class="key-status-badge is-warning" title="${escapeHtml(k.error || "Hết hạn mức Quota RPD/TPD ngày")}">Hết Quota (RPD/TPD)</span>`;
     } else if (k.status === "tpm_limited" || k.status === "rate_limited") {
-      statusBadge = '<span class="key-status-badge is-warning" title="Đang điều tốc">🟡 Đang chờ TPM</span>';
+      statusBadge = '<span class="key-status-badge is-warning" title="Đang điều tốc">Đang chờ TPM</span>';
     } else if (k.ok === false) {
-      statusBadge = `<span class="key-status-badge is-error" title="${escapeHtml(k.error || "Lỗi")}">🔴 Lỗi</span>`;
+      statusBadge = `<span class="key-status-badge is-error" title="${escapeHtml(k.error || "Lỗi")}">Lỗi</span>`;
     }
 
     let quotaHtml = "";
@@ -2783,15 +2783,15 @@ function renderKeysList(keys, isPingResult = false) {
       if (k.usageInfo) {
         quotaHtml = `
           <div class="key-quota-row">
-            <span class="key-quota-pill highlight-purple" title="Hạn mức & Giới hạn API">⚡ ${escapeHtml(k.usageInfo)}</span>
+            <span class="key-quota-pill highlight-purple" title="Hạn mức & Giới hạn API">${escapeHtml(k.usageInfo)}</span>
           </div>
         `;
       } else if (k.remainingTokens != null) {
         quotaHtml = `
           <div class="key-quota-row">
-            <span class="key-quota-pill" title="Tokens Per Minute">⚡ ${Number(k.remainingTokens).toLocaleString("vi-VN")} / ${Number(k.limitTokens || 8000).toLocaleString("vi-VN")} TPM</span>
-            <span class="key-quota-pill recovery" title="Thời gian khôi phục quota">⏱ Hồi phục: ${escapeHtml(k.resetTokens || "0s")}</span>
-            ${k.remainingRequests != null ? `<span class="key-quota-pill daily" title="Requests hôm nay">📅 Còn: ${k.remainingRequests}/1.000 req</span>` : ""}
+            <span class="key-quota-pill" title="Tokens Per Minute">${Number(k.remainingTokens).toLocaleString("vi-VN")} / ${Number(k.limitTokens || 8000).toLocaleString("vi-VN")} TPM</span>
+            <span class="key-quota-pill recovery" title="Thời gian khôi phục quota">Hồi phục: ${escapeHtml(k.resetTokens || "0s")}</span>
+            ${k.remainingRequests != null ? `<span class="key-quota-pill daily" title="Requests hôm nay">Còn: ${k.remainingRequests}/1.000 req</span>` : ""}
           </div>
         `;
       }
@@ -2803,7 +2803,7 @@ function renderKeysList(keys, isPingResult = false) {
       quotaHtml = `
         <div class="key-quota-row">
           <div class="key-error-box" title="${escapeHtml(k.error)}">
-            <span class="key-error-icon">⚠️</span>
+            
             <span class="key-error-text">${escapeHtml(errorText)}</span>
           </div>
         </div>
@@ -3042,9 +3042,9 @@ function renderAdminUsers(users) {
   if (els.usersEmpty) els.usersEmpty.hidden = true;
 
   const schoolIcons = {
-    cultivation: "🔮 Tu Tiên",
-    scholarly: "📜 Khoa Bảng",
-    modern: "⚡ Hiện Đại"
+    cultivation: "Tu Tiên",
+    scholarly: "Khoa Bảng",
+    modern: "Hiện Đại"
   };
 
   els.usersTbody.innerHTML = users.map((user) => {
@@ -3053,7 +3053,7 @@ function renderAdminUsers(users) {
       ? `<img class="user-avatar-img" src="${escapeHtml(user.avatarUrl)}" alt="" loading="lazy">`
       : `<span class="user-avatar-initial">${escapeHtml(initial)}</span>`;
 
-    const schoolLabel = schoolIcons[user.school] || "🔮 Tu Tiên";
+    const schoolLabel = schoolIcons[user.school] || "Tu Tiên";
     const lastActiveFormatted = user.lastActiveAt ? formatRelativeTime(user.lastActiveAt) : "Chưa rõ";
     const joinedFormatted = user.createdAt ? new Date(user.createdAt).toLocaleDateString("vi-VN") : "—";
     const googleBadge = !user.isGuest
@@ -3087,7 +3087,7 @@ function renderAdminUsers(users) {
           <small class="user-exp-unit">chương</small>
         </td>
         <td>
-          <span class="user-bookmarks-tag">📚 ${user.bookmarkCount || 0} bộ</span>
+          <span class="user-bookmarks-tag">${user.bookmarkCount || 0} bộ</span>
         </td>
         <td>
           <div class="user-time-cell">
@@ -3635,12 +3635,12 @@ async function pingStudioGeminiKey() {
 
     if (els.studioKeyStatus) {
       els.studioKeyStatus.className = "epub-studio-key-status is-valid";
-      els.studioKeyStatus.textContent = `🟢 Cụm VIP hoạt động tốt (${latency}ms) · Model: ${model}`;
+      els.studioKeyStatus.textContent = `Cụm VIP hoạt động tốt (${latency}ms), Model: ${model}`;
     }
   } catch (error) {
     if (els.studioKeyStatus) {
       els.studioKeyStatus.className = "epub-studio-key-status is-invalid";
-      els.studioKeyStatus.textContent = `🔴 Lỗi cụm VIP: ${error.message}`;
+      els.studioKeyStatus.textContent = `Lỗi cụm VIP: ${error.message}`;
     }
   } finally {
     if (els.studioPingKeyBtn) els.studioPingKeyBtn.disabled = false;
@@ -3812,7 +3812,7 @@ function renderStudioChapterContent() {
       if (els.studioTranslationTimestamp) els.studioTranslationTimestamp.hidden = true;
       els.studioTranslatedBody.innerHTML = `
         <div class="studio-untranslated-prompt">
-          <div class="untranslated-icon">📖</div>
+          
           <h4>Chương này chưa được dịch</h4>
           <p>Nhấp vào nút bên dưới hoặc nhấn phím <kbd>T</kbd> để dịch tức thời chương này bằng Gemini API</p>
           <button id="studioPromptTranslateBtn" class="primary-action studio-translate-btn" type="button">
@@ -3851,10 +3851,10 @@ function renderStudioBookLoaded() {
 
   if (els.studioBookTitle) els.studioBookTitle.textContent = book.title;
   if (els.studioHeaderBookMeta) {
-    els.studioHeaderBookMeta.textContent = `${book.title} · ${book.chapters.length.toLocaleString("vi-VN")} chương`;
+    els.studioHeaderBookMeta.textContent = `${book.title}, ${book.chapters.length.toLocaleString("vi-VN")} chương`;
   }
   if (els.studioBookStats) {
-    els.studioBookStats.textContent = `${book.chapters.length.toLocaleString("vi-VN")} chương · ${(book.totalWords || 0).toLocaleString("vi-VN")} chữ (${book.fileName || "EPUB"})`;
+    els.studioBookStats.textContent = `${book.chapters.length.toLocaleString("vi-VN")} chương, ${(book.totalWords || 0).toLocaleString("vi-VN")} chữ (${book.fileName || "EPUB"})`;
   }
 
   buildStudioPageRanges(book.chapters.length);
@@ -4273,7 +4273,7 @@ async function openBilingualEditor(book, startChapterIndex = null) {
   if (els.adminBilingualBookTitle) els.adminBilingualBookTitle.textContent = book.title || "Truyện";
   const total = Number(book.chapterCount || book.totalChapters || 0);
   if (els.adminBilingualBookMeta) {
-    els.adminBilingualBookMeta.textContent = (book.author ? ("Tác giả: " + book.author + " · ") : "") + total.toLocaleString("vi-VN") + " chương";
+    els.adminBilingualBookMeta.textContent = (book.author ? ("Tác giả: " + book.author + ", ") : "") + total.toLocaleString("vi-VN") + " chương";
   }
 
   // Load index to get chapters
@@ -4339,7 +4339,7 @@ function renderBilingualChapterSelect() {
       const isDone = ch.status === "completed";
       const chNum = ch.n || i + 1;
       const titleText = ch.title ? (ch.title.startsWith("Chương") ? ch.title : "Chương " + chNum + ": " + ch.title) : "Chương " + chNum;
-      opt.textContent = titleText + " " + (isDone ? "✓ [Đã dịch]" : "⏳ [Chờ dịch]");
+      opt.textContent = titleText + " " + (isDone ? "✓ [Đã dịch]" : "[Chờ dịch]");
       fragment.appendChild(opt);
     });
   }
@@ -4487,7 +4487,7 @@ async function aiTranslateBilingualChapter() {
 
   if (els.bilingualAiTranslate) {
     els.bilingualAiTranslate.disabled = true;
-    els.bilingualAiTranslate.textContent = "🤖 AI đang dịch...";
+    els.bilingualAiTranslate.textContent = "Đang dịch...";
   }
 
   try {
@@ -4955,7 +4955,7 @@ ${spineItems.join("\n")}
       }
     );
 
-    updateExportEpubProgress(totalChapters, totalChapters, "✅ Hoàn tất! Trình duyệt đang tải file về...");
+    updateExportEpubProgress(totalChapters, totalChapters, "Hoàn tất! Trình duyệt đang tải file về...");
     if (els.exportEpubProgressBar) els.exportEpubProgressBar.style.width = "100%";
     if (els.exportEpubPercentText) els.exportEpubPercentText.textContent = "100%";
 
@@ -5267,7 +5267,7 @@ async function handleVideoFormSubmit(e) {
     alert("Lỗi tạo video review: " + err.message);
   } finally {
     els.videoSubmitBtn.disabled = false;
-    els.videoSubmitBtn.textContent = "🚀 Bắt đầu tạo Video Review";
+    els.videoSubmitBtn.textContent = "Bắt đầu tạo Video Review";
   }
 }
 
@@ -5300,7 +5300,7 @@ function renderVideoQueue(jobs) {
     const chRange = `Chương ${j.chapterRange?.start || 1} - ${j.chapterRange?.end || 5}`;
 
     let actions = "";
-    actions += `<button class="secondary-action btn-sm" onclick="openScriptEditorModal('${escapeHtml(j.id)}')">📝 Xem/Sửa kịch bản</button>`;
+    actions += `<button class="secondary-action btn-sm" onclick="openScriptEditorModal('${escapeHtml(j.id)}')">Xem/Sửa kịch bản</button>`;
 
     if (j.status === "waiting_approval") {
       actions += `<button class="primary-action btn-sm highlight-btn" onclick="handleVideoApproveJob('${escapeHtml(j.id)}')">✓ Duyệt render</button>`;

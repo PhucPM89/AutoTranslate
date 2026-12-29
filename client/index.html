@@ -108,11 +108,11 @@
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
           </a>
           <div id="streakBadge" class="streak-badge" title="Chuỗi ngày đọc liên tiếp" hidden>
-            <span class="streak-flame">🔥</span>
+            <span class="streak-flame" aria-hidden="true">Chuỗi</span>
             <span id="streakDays">1 ngày</span>
           </div>
           <button id="readerRankBadge" class="reader-rank-badge rank-1" type="button" title="Cảnh giới tu vi" hidden>
-            <span id="rankBadgeIcon">🔮</span>
+            <span id="rankBadgeIcon" aria-hidden="true"></span>
             <span id="rankBadgeTitle">Phàm Nhân</span>
           </button>
           <button id="accountOpen" class="icon-button account-button" type="button" aria-label="Đăng nhập" title="Đăng nhập">
@@ -146,7 +146,7 @@
             <header class="spotlight-masthead">
               <span class="spotlight-kicker">
                 <span class="kicker-gem" aria-hidden="true">◆</span>
-                <span>ẤN PHẨM TUYỂN CHỌN TRẠM CHỮ • ĐỀ CỬ ĐẶC BIỆT</span>
+                <span>ẤN PHẨM TUYỂN CHỌN TRẠM CHỮ - ĐỀ CỬ ĐẶC BIỆT</span>
               </span>
               <p class="spotlight-subhead">Nơi hội tụ những thiên trường ca dịch thuật giàu chiều sâu và cảm xúc.</p>
             </header>
@@ -162,7 +162,7 @@
                     <div class="book-cover-surface">
                       <img id="spotlightCover" class="spotlight-cover-img" src="/library/covers/misty-pagoda.webp" alt="Bìa tiểu thuyết tiêu điểm" loading="eager">
                       <div class="cover-sheen" aria-hidden="true"></div>
-                      <div class="book-vermilion-seal" id="spotlightSeal">★ ĐỀ CỬ</div>
+                      <div class="book-vermilion-seal" id="spotlightSeal">ĐỀ CỬ</div>
                     </div>
                     <div class="book-paper-edges" aria-hidden="true"></div>
                     <div class="book-ribbon" aria-hidden="true"></div>
@@ -241,7 +241,7 @@
 
           <div class="realms-grid" id="realmsGrid">
             <button class="realm-card" type="button" data-genre="Tiên hiệp">
-              <div class="realm-icon" aria-hidden="true">🗡️</div>
+              <div class="realm-icon" aria-hidden="true">01</div>
               <div class="realm-info">
                 <h3 class="realm-name">Tiên Hiệp</h3>
                 <p class="realm-tagline">Kiếm khí ngút trời, vấn đỉnh trường sinh</p>
@@ -250,7 +250,7 @@
             </button>
 
             <button class="realm-card" type="button" data-genre="Huyền huyễn">
-              <div class="realm-icon" aria-hidden="true">🌌</div>
+              <div class="realm-icon" aria-hidden="true">02</div>
               <div class="realm-info">
                 <h3 class="realm-name">Huyền Huyễn</h3>
                 <p class="realm-tagline">Dị giới phân tranh, vạn tộc tranh hùng</p>
@@ -259,7 +259,7 @@
             </button>
 
             <button class="realm-card" type="button" data-genre="Linh dị / Kinh dị">
-              <div class="realm-icon" aria-hidden="true">🕯️</div>
+              <div class="realm-icon" aria-hidden="true">03</div>
               <div class="realm-info">
                 <h3 class="realm-name">Linh Dị</h3>
                 <p class="realm-tagline">Sương mù đêm tối, bóng đen rình rập</p>
@@ -268,7 +268,7 @@
             </button>
 
             <button class="realm-card" type="button" data-genre="Mạt thế">
-              <div class="realm-icon" aria-hidden="true">⚡</div>
+              <div class="realm-icon" aria-hidden="true">04</div>
               <div class="realm-info">
                 <h3 class="realm-name">Mạt Thế</h3>
                 <p class="realm-tagline">Tận thế sinh tồn, tiến hóa dị năng</p>
@@ -277,7 +277,7 @@
             </button>
 
             <button class="realm-card" type="button" data-genre="Trinh thám">
-              <div class="realm-icon" aria-hidden="true">🔍</div>
+              <div class="realm-icon" aria-hidden="true">05</div>
               <div class="realm-info">
                 <h3 class="realm-name">Trinh Thám</h3>
                 <p class="realm-tagline">Suy luận logic, giải mã chân tướng</p>
@@ -295,7 +295,7 @@
         <section id="rankSection" class="rank-section" aria-labelledby="rankHeading" hidden>
           <header class="rank-header">
             <div class="rank-header-content">
-              <p class="eyebrow"><span class="kicker-gem" aria-hidden="true">★</span> ĐỈNH CAO VĂN ĐÀN</p>
+              <p class="eyebrow">ĐỈNH CAO VĂN ĐÀN</p>
               <h2 id="rankHeading">Bảng Tiến Độ Dịch</h2>
               <p class="rank-subtitle">Chỉ gồm truyện đã có bản dịch, xếp theo số chương tiếng Việt đã xuất bản. Nếu bằng nhau, ưu tiên tỷ lệ hoàn thành rồi thời điểm cập nhật mới nhất.</p>
             </div>
@@ -400,7 +400,7 @@
             <div class="support-note"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"></path></svg><span>100% nội dung truyện luôn mở và miễn phí cho mọi độc giả.</span></div>
           </div>
           <div class="support-anonymous-card">
-            <div class="support-anon-icon">☕</div>
+            
             <div class="support-anon-info">
               <strong>Đồng hành cùng Trạm Chữ</strong>
               <p>Mọi hỗ trợ máy chủ & chi phí vận hành API vui lòng kết nối qua kênh bảo mật.</p>
@@ -428,9 +428,9 @@
 
       <footer class="library-footer">
         <div class="library-footer-links">
-          <span>Trạm Chữ · Tủ truyện dịch tự động</span>
-          <button type="button" id="dmcaOpenBtn" class="footer-link-btn">📜 Bản Quyền & DMCA</button>
-          <button type="button" id="sponsorOpenBtn" class="footer-link-btn">✦ Hợp tác & Quảng cáo</button>
+          <span>Trạm Chữ - Tủ truyện dịch tự động</span>
+          <button type="button" id="dmcaOpenBtn" class="footer-link-btn">Bản Quyền &amp; DMCA</button>
+          <button type="button" id="sponsorOpenBtn" class="footer-link-btn">Hợp tác &amp; Quảng cáo</button>
           <button type="button" id="forceRefreshAppBtn" class="footer-link-btn" title="Xóa bộ đệm và tải danh sách truyện mới nhất">↻ Cập nhật truyện mới</button>
           <a href="mailto:support@tram-chu.online" class="footer-link">Liên hệ</a>
         </div>
@@ -696,7 +696,7 @@
           <div class="admin-auth-brand">
             <span class="brand-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5A3.5 3.5 0 0 1 6.5 2H11a3 3 0 0 1 3 3v15a3 3 0 0 0-3-3H3Z"></path><path d="M21 5.5A3.5 3.5 0 0 0 17.5 2H14v18a3 3 0 0 1 3-3h4Z"></path></svg></span>
             <div>
-              <p class="eyebrow">TRẠM CHỮ · ADMIN CONSOLE</p>
+              <p class="eyebrow">TRẠM CHỮ / QUẢN TRỊ</p>
               <h2>Cổng Quản Trị Hệ Thống</h2>
             </div>
           </div>
@@ -1013,7 +1013,7 @@
               </button>
               <div class="bilingual-book-info">
                 <h3 id="adminBilingualBookTitle">Ma Y Thần Toán Tử</h3>
-                <span id="adminBilingualBookMeta" class="bilingual-book-meta">Tác giả: Kỵ Mã Điếu Ngư · 2.678 chương</span>
+                <span id="adminBilingualBookMeta" class="bilingual-book-meta">Tác giả: Kỵ Mã Điếu Ngư - 2.678 chương</span>
               </div>
             </div>
 
@@ -1095,7 +1095,7 @@
               </div>
               <div class="bilingual-footer">
                 <div class="bilingual-counts">
-                  <span id="adminBilingualViCharCount">0 ký tự</span> · <span id="adminBilingualViWordCount">0 từ</span>
+                  <span id="adminBilingualViCharCount">0 ký tự</span> / <span id="adminBilingualViWordCount">0 từ</span>
                 </div>
                 <div class="bilingual-save-actions">
                   <span id="adminBilingualSaveNotice" class="save-notice" hidden>Đã lưu!</span>
@@ -1129,7 +1129,7 @@
         <!-- Live Status & Stop Reason Diagnostic Card -->
         <div id="transStopReasonBox" class="trans-stop-reason-box is-alive">
           <div class="trans-stop-reason-header">
-            <span id="transWorkerStatusBadge" class="worker-alive-badge is-online">🟢 Đang hoạt động (Online)</span>
+            <span id="transWorkerStatusBadge" class="worker-alive-badge is-online">Đang hoạt động (Online)</span>
             <strong id="transStopReasonTitle" class="trans-stop-title">Hệ thống đang quét &amp; chuẩn hóa các bộ truyện</strong>
           </div>
           <p id="transStopReasonDesc" class="trans-stop-desc">Tiến trình đang quét các bộ truyện chưa đạt chuẩn để tái dịch sang văn phong lưu loát.</p>
@@ -1177,7 +1177,7 @@
               <img id="transActiveCoverImg" class="trans-focus-cover" src="/library/covers/misty-pagoda.webp" alt="Bìa truyện đang dịch">
             </div>
             <div class="trans-focus-info">
-              <span class="trans-tag">🎯 BỘ TRUYỆN ĐANG TIẾN HÀNH DỊCH</span>
+              <span class="trans-tag">BỘ TRUYỆN ĐANG TIẾN HÀNH DỊCH</span>
               <h3 id="transActiveBookTitle" class="trans-focus-title">Đang đồng bộ truyện...</h3>
               <p id="translateStateMessage" class="trans-focus-desc">Hệ thống đang sử dụng cụm AI Keys Gemini để dịch tự động theo hàng đợi.</p>
               
@@ -1185,10 +1185,10 @@
                 <span id="transActiveChapterBadge" class="trans-focus-pill highlight-purple">Chương 0 / 0</span>
                 <span id="transActivePercentBadge" class="trans-focus-pill highlight-cyan">Tiến độ: 0%</span>
                 <span id="transActiveRemainingBadge" class="trans-focus-pill">Còn lại: --</span>
-                <span id="transSessionCountBadge" class="trans-focus-pill highlight-green">⚡ Phiên này: +0 chương</span>
-                <span id="transCurrentChapterNameBadge" class="trans-focus-pill highlight-blue">📖 Đang dịch: Chương 1</span>
-                <span id="transAttemptCountBadge" class="trans-focus-pill">🔄 Lượt thử: 0</span>
-                <span id="transLastSuccessBadge" class="trans-focus-pill">✅ Chưa có chương thành công trong phiên</span>
+                <span id="transSessionCountBadge" class="trans-focus-pill highlight-green">Phiên này: +0 chương</span>
+                <span id="transCurrentChapterNameBadge" class="trans-focus-pill highlight-blue">Đang dịch: Chương 1</span>
+                <span id="transAttemptCountBadge" class="trans-focus-pill">Lượt thử: 0</span>
+                <span id="transLastSuccessBadge" class="trans-focus-pill">Chưa có chương thành công trong phiên</span>
                 <span id="transActiveEtaBadge" class="trans-focus-pill highlight-gold">Dự kiến xong: --</span>
               </div>
             </div>
@@ -1210,7 +1210,7 @@
         <div id="transDailyScannedSection" class="trans-daily-scanned-section">
           <div class="trans-section-header">
             <div>
-              <span class="trans-section-tag">📊 HẬU KIỂM CHẤT LƯỢNG TRONG NGÀY</span>
+              <span class="trans-section-tag">HẬU KIỂM CHẤT LƯỢNG TRONG NGÀY</span>
               <h4>Các bộ truyện đã quét &amp; chuẩn hóa hôm nay</h4>
             </div>
             <span id="transDailyScannedCount" class="trans-scanned-count-badge">0 bộ đã quét</span>
@@ -1279,7 +1279,7 @@
 
       <section id="adminAudioPanel" class="admin-audio-panel" hidden aria-labelledby="adminAudioTitle">
         <div class="crawler-overview">
-          <div><p class="eyebrow">VieNeu‑TTS · Kaggle · Google Drive</p><h3 id="adminAudioTitle">Tạo audio theo bộ truyện</h3></div>
+          <div><p class="eyebrow">VieNeu-TTS / Kaggle / Google Drive</p><h3 id="adminAudioTitle">Tạo audio theo bộ truyện</h3></div>
           <button id="adminAudioRefresh" class="secondary-action icon-text-btn" type="button" title="Làm mới trạng thái hàng đợi audio">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v6h-6M4 18v-6h6"></path><path d="M18.49 9A7 7 0 0 0 5.64 6.64L4 9M20 15l-1.64 2.36A7 7 0 0 1 5.51 15"></path></svg>
             <span>Làm mới</span>
@@ -1500,9 +1500,9 @@
           </label>
           <select id="adminUsersSchoolFilter" aria-label="Lọc theo trường phái" class="users-school-select" title="Lọc theo trường phái">
             <option value="all">Tất cả trường phái</option>
-            <option value="cultivation">🔮 Tu Tiên Cảnh Giới</option>
-            <option value="scholarly">📜 Khoa Bảng Học Thức</option>
-            <option value="modern">⚡ Cày Truyện Hiện Đại</option>
+            <option value="cultivation">Tu Tiên Cảnh Giới</option>
+            <option value="scholarly">Khoa Bảng Học Thức</option>
+            <option value="modern">Cày Truyện Hiện Đại</option>
           </select>
         </div>
 
@@ -1551,7 +1551,7 @@
           <div class="brand-copy">
             <div class="studio-title-badge-row">
               <h1 class="studio-main-heading">VIP Dịch EPUB</h1>
-              <span class="trans-mode-badge highlight-gold">⚡ Gemini On-Demand</span>
+              <span class="trans-mode-badge highlight-gold">Gemini On-Demand</span>
             </div>
             <p id="studioHeaderBookMeta">Tải file EPUB &amp; Dịch tức thời từng chương bằng Gemini AI</p>
           </div>
@@ -1559,10 +1559,10 @@
 
         <!-- Server-managed VIP model pool. Credentials never reach the browser. -->
         <form id="studioKeyForm" class="studio-top-key-group" hidden>
-          <span class="studio-top-label" title="Key được mã hóa trong Cloudflare và chỉ route quản trị EPUB Studio sử dụng">🔐 Cụm VIP: 2 server keys</span>
+          <span class="studio-top-label" title="Key được mã hóa trong Cloudflare và chỉ route quản trị EPUB Studio sử dụng">Cụm VIP: 2 server keys</span>
 
           <label class="studio-top-input-wrap" title="Chọn Model AI">
-            <span class="studio-top-label">🤖 Model:</span>
+            <span class="studio-top-label">Model:</span>
             <select id="studioGeminiModel">
               <option value="gemini-3.7-flash">Gemini 3.7 Flash</option>
               <option value="gemini-3.6-flash" selected>Gemini 3.6 Flash (Đã kiểm tra)</option>
@@ -1646,9 +1646,9 @@
             <aside class="sidebar studio-sidebar" aria-label="Mục lục EPUB">
               <div class="studio-sidebar-top">
                 <div class="studio-book-meta-header">
-                  <span class="studio-book-badge">📖 Đang mở</span>
+                  <span class="studio-book-badge">Đang mở</span>
                   <h3 id="studioBookTitle" class="studio-sidebar-book-title">Tên bộ truyện</h3>
-                  <span id="studioBookStats" class="studio-book-meta-text">0 chương · 0 từ</span>
+                  <span id="studioBookStats" class="studio-book-meta-text">0 chương, 0 từ</span>
                 </div>
                 <div class="studio-progress-box">
                   <div class="studio-progress-label-row">
@@ -1698,15 +1698,15 @@
                   <div class="studio-action-center">
                     <button id="studioTranslateCurrentBtn" class="primary-action studio-translate-btn" type="button" title="Dịch chương hiện tại bằng Gemini (Phím T)">
                       <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                      <span>⚡ Dịch chương này với Gemini</span>
+                      <span>Dịch chương này với Gemini</span>
                     </button>
                   </div>
 
                   <!-- View Mode Tabs -->
                   <div class="studio-view-tabs" role="tablist">
                     <button id="studioViewTranslated" class="studio-view-tab active" type="button" role="tab" aria-selected="true" title="Xem bản dịch tiếng Việt">📖 Bản dịch</button>
-                    <button id="studioViewOriginal" class="studio-view-tab" type="button" role="tab" aria-selected="false" title="Xem văn bản gốc">📜 Gốc</button>
-                    <button id="studioViewSplit" class="studio-view-tab" type="button" role="tab" aria-selected="false" title="Xem song ngữ đối chiếu 2 cột">🌓 Song ngữ</button>
+                    <button id="studioViewOriginal" class="studio-view-tab" type="button" role="tab" aria-selected="false" title="Xem văn bản gốc">Bản gốc</button>
+                    <button id="studioViewSplit" class="studio-view-tab" type="button" role="tab" aria-selected="false" title="Xem song ngữ đối chiếu 2 cột">Song ngữ</button>
                   </div>
                 </div>
 
@@ -1734,7 +1734,7 @@
                   </header>
                   <div id="studioTranslatedBody" class="document-text studio-document-text">
                     <div class="studio-untranslated-prompt">
-                      <div class="untranslated-icon">📖</div>
+                      
                       <h4>Chương này chưa được dịch</h4>
                       <p>Nhấp vào nút bên dưới hoặc nhấn phím <kbd>T</kbd> để dịch tức thời chương này bằng Gemini API</p>
                       <button id="studioPromptTranslateBtn" class="primary-action" type="button">
@@ -1764,7 +1764,7 @@
                   <span>Tự động dịch khi chuyển sang chương tiếp theo (nếu chưa dịch)</span>
                 </label>
                 <div class="studio-shortcuts-hint">
-                  <span>Phím tắt: <kbd>←</kbd> / <kbd>→</kbd> Chuyển chương · <kbd>T</kbd> Dịch nhanh</span>
+                  <span>Phím tắt: <kbd>←</kbd> / <kbd>→</kbd> Chuyển chương, <kbd>T</kbd> Dịch nhanh</span>
                 </div>
               </footer>
             </main>
@@ -1810,7 +1810,7 @@
                 <!-- Always-visible quick actions. Display controls live in the
                      settings popover below so the reading bar stays calm. -->
                 <div class="reader-quick-actions">
-                  <button id="readerSettingsBtn" class="tool-button reader-quick-btn reader-settings-trigger" type="button" aria-label="Tùy chỉnh hiển thị" title="Cỡ chữ · phông · chủ đề · khung đọc" aria-expanded="false" aria-controls="readerSettingsPanel"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20V7M5 7l3.5 8M8.5 15H1.5M13 20V9a3.5 3.5 0 0 1 7 0v11M13 15h7"></path></svg><span>Aa</span></button>
+                  <button id="readerSettingsBtn" class="tool-button reader-quick-btn reader-settings-trigger" type="button" aria-label="Tùy chỉnh hiển thị" title="Cỡ chữ, phông, chủ đề, khung đọc" aria-expanded="false" aria-controls="readerSettingsPanel"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20V7M5 7l3.5 8M8.5 15H1.5M13 20V9a3.5 3.5 0 0 1 7 0v11M13 15h7"></path></svg><span>Aa</span></button>
                   <button id="ttsToggleBtn" class="tool-button reader-quick-btn tts-toggle-button" type="button" aria-label="Nghe đọc Audio truyện" title="Nghe Audio truyện (Studio AI + Đọc nhanh AI)">
                     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
                     <span id="ttsToggleLabel">Audio</span>
@@ -1863,12 +1863,12 @@
                           <label class="auto-scroll-speed-wrap"><span class="sr-only">Tốc độ cuộn</span><select id="autoScrollSpeed" class="auto-scroll-speed-select" title="Tốc độ cuộn"><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>
                         </div>
                         <button id="readerTopRankBtn" class="tool-button reader-top-rank-btn" type="button" aria-label="Cảnh giới độc giả" title="Cảnh giới độc giả (Nhấp để xem & đổi trường phái)">
-                          <span id="readerTopRankIcon">🔮</span>
+                          <span id="readerTopRankIcon" aria-hidden="true"></span>
                           <span id="readerTopRankTitle">Phàm Nhân</span>
                         </button>
                         <button id="crossDeviceQrBtn" class="tool-button qr-device-button" type="button" aria-label="Đọc trên điện thoại" title="Chuyển sang đọc trên điện thoại (Quét QR)">
                           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3m5-5v5m-9-9h1m4 0h1m-5 4h5"></path></svg>
-                          <span>📱 QR</span>
+                          <span>Mã QR</span>
                         </button>
                       </div>
                     </div>
@@ -1891,7 +1891,7 @@
               <div id="chapterSponsorSlot" class="chapter-sponsor-slot">
                 <div class="sponsor-slot-inner">
                   <div class="sponsor-slot-header">
-                    <span class="sponsor-slot-badge">✦ Đồng hành cùng Trạm Chữ</span>
+                    <span class="sponsor-slot-badge">Đồng hành cùng Trạm Chữ</span>
                     <button type="button" class="sponsor-slot-dismiss" id="sponsorSlotDismissBtn" title="Tạm ẩn" aria-label="Tạm ẩn">×</button>
                   </div>
                   <p class="sponsor-slot-title">Không gian kết nối thương hiệu cùng độc giả mê sách</p>
@@ -2130,7 +2130,7 @@
       </div>
       <form id="readerReportForm" class="reader-report-form">
         <div class="reader-report-snippet-box">
-          <div class="reader-report-meta" id="readerReportMeta">Chương 1 · Đoạn 1</div>
+          <div class="reader-report-meta" id="readerReportMeta">Chương 1, Đoạn 1</div>
           <div class="reader-report-quote" id="readerReportQuote">...</div>
         </div>
 
@@ -2142,23 +2142,23 @@
               <span>Sót chữ Hán</span>
             </button>
             <button type="button" class="report-option-btn" data-type="missing_text" data-desc="Thiếu câu / thiếu đoạn">
-              <span class="report-option-icon">✂️</span>
+              
               <span>Thiếu câu/đoạn</span>
             </button>
             <button type="button" class="report-option-btn" data-type="wrong_name" data-desc="Dịch sai tên riêng / thuật ngữ">
-              <span class="report-option-icon">🏷️</span>
+              
               <span>Sai tên/thuật ngữ</span>
             </button>
             <button type="button" class="report-option-btn" data-type="rough_translation" data-desc="Câu văn lủng củng / thô">
-              <span class="report-option-icon">✍️</span>
+              
               <span>Văn phong thô</span>
             </button>
             <button type="button" class="report-option-btn" data-type="duplicate_text" data-desc="Trùng lặp nội dung">
-              <span class="report-option-icon">🔄</span>
+              
               <span>Trùng lặp câu</span>
             </button>
             <button type="button" class="report-option-btn" data-type="other" data-desc="Lỗi dịch khác">
-              <span class="report-option-icon">📝</span>
+              
               <span>Lỗi khác</span>
             </button>
           </div>
@@ -2196,7 +2196,7 @@
         <div class="comment-author-bar">
           <input type="text" id="commentAuthorInput" class="comment-author-input" aria-label="Tên hiển thị" placeholder="Tên hiển thị" maxlength="24" value="Độc giả">
           <button type="button" id="commentRankTriggerBtn" class="comment-rank-trigger" title="Xem & đổi trường phái cảnh giới">
-            <span id="commentRankIcon">🔮</span>
+            <span id="commentRankIcon" aria-hidden="true"></span>
             <span id="commentRankText">Phàm Nhân</span>
           </button>
         </div>
@@ -2213,7 +2213,7 @@
     <dialog id="sponsorDialog" class="sponsor-dialog" aria-labelledby="sponsorDialogTitle">
       <div class="sponsor-dialog-header">
         <div>
-          <p class="eyebrow">✦ Media Kit &amp; Bảng Giá 2026–2027</p>
+          <p class="eyebrow">Media Kit &amp; Bảng Giá 2026–2027</p>
           <h3 id="sponsorDialogTitle">Hợp tác &amp; Quảng cáo Trạm Chữ</h3>
         </div>
         <button id="sponsorDialogClose" class="icon-button" type="button" aria-label="Đóng" title="Đóng">
@@ -2232,11 +2232,11 @@
           </div>
           <div class="sponsor-stat-card">
             <span class="stat-num">100%</span>
-            <span class="stat-lbl">Độc quyền · Không popup</span>
+            <span class="stat-lbl">Độc quyền, Không popup</span>
           </div>
         </div>
 
-        <h4 class="sponsor-subhead">Bảng giá vị trí quảng cáo (VNĐ / tháng · Độc quyền 100%)</h4>
+        <h4 class="sponsor-subhead">Bảng giá vị trí quảng cáo (VNĐ / tháng, Độc quyền 100%)</h4>
         <div class="sponsor-options-list">
           <div class="sponsor-option-item">
             <div class="sponsor-option-icon">📌</div>
@@ -2258,7 +2258,7 @@
                 <span class="sponsor-price-badge">500.000đ / tháng</span>
               </div>
               <p>Hiển thị tại điểm nghỉ cuối mỗi chương truyện trên cả Desktop &amp; Mobile — tỷ lệ chú ý và click cao nhất.</p>
-              <span class="sponsor-spec-tag">Desktop: 728×90 px · Mobile: 320×100 px</span>
+              <span class="sponsor-spec-tag">Desktop: 728×90 px, Mobile: 320×100 px</span>
             </div>
           </div>
 
@@ -2270,7 +2270,7 @@
                 <span class="sponsor-price-badge">600.000đ / tháng</span>
               </div>
               <p>Vị trí nổi bật ngay trên danh sách truyện mới cập nhật &amp; bảng xếp hạng (hiển thị xuyên suốt Desktop + Mobile).</p>
-              <span class="sponsor-spec-tag">Desktop: 728×90 / 970×90 px · Mobile: 320×100 px</span>
+              <span class="sponsor-spec-tag">Desktop: 728×90 / 970×90 px, Mobile: 320×100 px</span>
             </div>
           </div>
 
@@ -2386,7 +2386,7 @@
             <span>🏆 Bảng Phong Thần</span>
           </button>
           <button id="rankTabProfile" class="rank-hub-tab" type="button" role="tab" aria-selected="false">
-            <span>🔮 Tu Vi & Trường Phái</span>
+            <span>Tu Vi &amp; Trường Phái</span>
           </button>
         </div>
 
@@ -2395,9 +2395,9 @@
           <!-- School Filter Pills -->
           <div class="leaderboard-filter-pills" role="tablist">
             <button class="leaderboard-pill active" type="button" data-school="all">Tất cả</button>
-            <button class="leaderboard-pill" type="button" data-school="cultivation">🔮 Tu Tiên</button>
-            <button class="leaderboard-pill" type="button" data-school="scholarly">📜 Khoa Bảng</button>
-            <button class="leaderboard-pill" type="button" data-school="modern">⚡ Hiện Đại</button>
+            <button class="leaderboard-pill" type="button" data-school="cultivation">Tu Tiên</button>
+            <button class="leaderboard-pill" type="button" data-school="scholarly">Khoa Bảng</button>
+            <button class="leaderboard-pill" type="button" data-school="modern">Hiện Đại</button>
           </div>
 
           <!-- Top 3 Podium -->
@@ -2419,15 +2419,15 @@
           <div class="leaderboard-my-standing">
             <div class="my-standing-info">
               <div class="my-standing-avatar">
-                <span id="myStandingIcon">🔮</span>
+                <span id="myStandingIcon" aria-hidden="true"></span>
               </div>
               <div class="my-standing-text">
                 <div class="my-standing-name-row">
                   <strong id="myStandingName">Đạo hữu</strong>
                   <span id="myStandingBadge" class="reader-rank-badge rank-1">[Phàm Nhân]</span>
-                  <button id="myStandingEditNameBtn" class="my-standing-edit-btn" type="button" title="Đổi đạo hiệu">✏️ Đổi tên</button>
+                  <button id="myStandingEditNameBtn" class="my-standing-edit-btn" type="button" title="Đổi đạo hiệu">Đổi tên</button>
                 </div>
-                <small id="myStandingMeta">Hạng #— · 0 Tu Vi · 0 chương</small>
+                <small id="myStandingMeta">Hạng #— / 0 Tu Vi / 0 chương</small>
               </div>
             </div>
             <div class="my-standing-rank">
@@ -2443,7 +2443,7 @@
             <!-- Current Rank Card -->
             <div class="current-rank-card" id="currentRankCard">
               <div class="current-rank-header">
-                <span class="current-rank-icon" id="rankModalIconProfile">🔮</span>
+                <span class="current-rank-icon" id="rankModalIconProfile" aria-hidden="true"></span>
                 <div class="current-rank-info">
                   <span class="current-rank-school" id="rankModalSchool">Trường phái Tu Tiên</span>
                   <h4 class="current-rank-title" id="rankModalTitle">Phàm Nhân (Cấp 1)</h4>
@@ -2477,7 +2477,7 @@
               <!-- Cultivation Card -->
               <div class="school-card is-active" data-school="cultivation">
                 <div class="school-card-header">
-                  <span class="school-card-icon">🔮</span>
+                  
                   <div>
                     <strong>Tu Tiên Cảnh Giới</strong>
                     <small>Phù hợp truyện Tiên hiệp, Huyền huyễn</small>
@@ -2489,7 +2489,7 @@
               <!-- Scholarly Card -->
               <div class="school-card" data-school="scholarly">
                 <div class="school-card-header">
-                  <span class="school-card-icon">📜</span>
+                  
                   <div>
                     <strong>Khoa Bảng Học Thức</strong>
                     <small>Phù hợp truyện Lịch sử, Cổ đại, Gia đấu</small>
@@ -2501,7 +2501,7 @@
               <!-- Modern Card -->
               <div class="school-card" data-school="modern">
                 <div class="school-card-header">
-                  <span class="school-card-icon">⚡</span>
+                  
                   <div>
                     <strong>Cày Truyện Hiện Đại</strong>
                     <small>Phù hợp truyện Đô thị, Võng du, Hài hước</small>
@@ -2512,7 +2512,7 @@
             </div>
 
             <div class="exp-guide-box">
-              <p class="exp-guide-title">💡 Cách tích lũy Tu Vi / EXP:</p>
+              <p class="exp-guide-title">Cách tích lũy Tu Vi / EXP:</p>
               <ul>
                 <li><strong>Đọc 1 chương truyện</strong>: +10 EXP</li>
                 <li><strong>Duy trì chuỗi Streak mỗi ngày</strong>: +50 EXP</li>

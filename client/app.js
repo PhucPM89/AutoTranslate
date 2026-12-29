@@ -778,7 +778,7 @@ function showAdminWorkspace({ tab = "overview", updateHash = true, autoAuth = tr
     }
   }
   updatePageMeta({
-    title: "Quản trị Hệ thống · Trạm Chữ",
+    title: "Quản trị Hệ thống - Trạm Chữ",
     description: "Bảng điều khiển thống kê và quản trị hệ thống Trạm Chữ."
   });
   window.scrollTo({ top: 0 });
@@ -1357,7 +1357,7 @@ function renderRankRail() {
         <div class="champion-book-cover-wrap">
           <img class="champion-book-img" src="${champCover}" alt="Bìa truyện ${escapeHtml(champion.title)}" loading="eager" decoding="async" onerror="this.onerror=null;this.src='/library/covers/default-cover.webp';">
           <div class="champion-cover-sheen" aria-hidden="true"></div>
-          <div class="champion-gold-badge">★ DẪN ĐẦU SỐ CHƯƠNG DỊCH</div>
+          <div class="champion-gold-badge">DẪN ĐẦU SỐ CHƯƠNG DỊCH</div>
         </div>
       </div>
     </div>
@@ -1452,7 +1452,7 @@ function renderRankRail() {
       <div class="contender-info">
         <div class="contender-meta">
           <span class="contender-genre" style="color:${theme.color}">${escapeHtml(book.genre || "Tiểu thuyết")}</span>
-          <span class="contender-status">${formatNumber(trans)}/${formatNumber(total)} chương · ${Math.round(percent)}%</span>
+          <span class="contender-status">${formatNumber(trans)}/${formatNumber(total)} chương, ${Math.round(percent)}%</span>
         </div>
         <h4 class="contender-title">${escapeHtml(book.title)}</h4>
         <p class="contender-author">${escapeHtml(book.author || "Tác giả đang cập nhật")}</p>
@@ -1689,7 +1689,7 @@ function createBookCard(book, index = 0) {
   appendTextElement(coverButton, "span", "book-order", String(index + 1).padStart(2, "0"));
 
   if (isLead) {
-    appendTextElement(coverButton, "span", "editorial-lead-badge", "★ ĐẦU KỆ TUYỂN CHỌN");
+    appendTextElement(coverButton, "span", "editorial-lead-badge", "ĐẦU KỆ TUYỂN CHỌN");
   }
 
   const coverAction = document.createElement("span");
@@ -1820,7 +1820,7 @@ function showEpubStudioView({ updateHash = true } = {}) {
     history.replaceState(null, "", `${window.location.pathname}#epub-studio`);
   }
   updatePageMeta({
-    title: "VIP Dịch EPUB Cá Nhân · Trạm Chữ",
+    title: "VIP Dịch EPUB Cá Nhân - Trạm Chữ",
     description: "Công cụ đọc & dịch EPUB tức thời bằng Gemini AI dành cho Quản trị viên Trạm Chữ."
   });
   window.scrollTo({ top: 0 });
@@ -2008,7 +2008,7 @@ async function showBookDetail(book, { updateHash = true } = {}) {
     const storyNumMatch = progress.chapterTitle?.match(/Chương\s*(\d+)/i);
     const storyNum = progress.storyNumber || (storyNumMatch ? parseInt(storyNumMatch[1], 10) : (index + 1));
     const totalChapters = progress.totalStoryChapters || (progress.chapterCount > 3 ? progress.chapterCount - 3 : progress.chapterCount);
-    els.bookViewProgress.textContent = `${progress.chapterTitle || `Chương ${storyNum}`} · ${storyNum}/${totalChapters}`;
+    els.bookViewProgress.textContent = `${progress.chapterTitle || `Chương ${storyNum}`}, ${storyNum}/${totalChapters}`;
     els.bookViewReadLabel.textContent = `Đọc tiếp chương ${storyNum}`;
     els.bookViewRestart.hidden = false;
   } else {
@@ -2381,7 +2381,7 @@ function updateContinueReading() {
   const storyNum = progress.storyNumber || (storyNumMatch ? parseInt(storyNumMatch[1], 10) : (index + 1));
   const totalChapters = progress.totalStoryChapters || (progress.chapterCount > 3 ? progress.chapterCount - 3 : progress.chapterCount);
   els.continueTitle.textContent = progress.title || progress.fileName || "EPUB gần đây";
-  els.continueMeta.textContent = `${progress.chapterTitle || `Chương ${storyNum}`} · ${storyNum}/${totalChapters}`;
+  els.continueMeta.textContent = `${progress.chapterTitle || `Chương ${storyNum}`}, ${storyNum}/${totalChapters}`;
   els.continueSection.hidden = false;
 }
 
@@ -2528,7 +2528,7 @@ async function openCachedBook(cachedBook, index) {
 
 function applyReaderHeader() {
   els.bookTitle.textContent = state.title;
-  els.bookMeta.textContent = `${BRAND_NAME} · ${state.chapters.length} chương · Lưu tiến độ 7 ngày`;
+  els.bookMeta.textContent = `${BRAND_NAME}, ${state.chapters.length} chương, Lưu tiến độ 7 ngày`;
   els.readerBookCover.src = coverImageUrl(state.cover);
   document.title = `${state.title} | ${BRAND_NAME}`;
 }
@@ -2901,8 +2901,8 @@ function goToChapter(index) {
   const storyNum = getStoryChapterNumber(state.currentIndex);
   const totalStory = getTotalStoryChapters();
   const chapterLabel = storyNum !== null
-    ? `${documentLabel} · ${storyNum} / ${totalStory}`
-    : `${documentLabel} · Phần mở đầu`;
+    ? `${documentLabel}, ${storyNum} / ${totalStory}`
+    : `${documentLabel}, Phần mở đầu`;
   const progress = storyNum !== null
     ? Math.ceil((storyNum / totalStory) * 100)
     : Math.ceil(((state.currentIndex + 1) / state.chapters.length) * 100);
@@ -2954,7 +2954,7 @@ function goToChapter(index) {
       user: getAuthUser()
     }).catch(() => {});
     if (expResult.leveledUp) {
-      showToast(`🎉 CHÚC MỪNG! Đột phá cảnh giới: ${expResult.title}!`, 4000);
+      showToast(`Chúc mừng! Đột phá cảnh giới: ${expResult.title}!`, 4000);
     }
     updateRankBadgeUI();
   }
@@ -3084,7 +3084,7 @@ function initQuoteCardAndSelection() {
     if (!selectedQuoteText) return;
     const clean = selectedQuoteText.trim();
     if (clean.length > 250) {
-      showToast("⚠️ Đoạn trích quá dài. Vui lòng dùng 'Tạo ảnh' 9:16 để chia sẻ!");
+      showToast("Đoạn trích quá dài. Vui lòng dùng 'Tạo ảnh' 9:16 để chia sẻ!");
       hideSelectionTooltip();
       return;
     }
@@ -3562,7 +3562,7 @@ function initTTSController() {
       const opt = document.createElement("option");
       opt.value = voice.voiceURI;
       if (voice.voiceURI === "vieneu-kaggle") {
-        opt.textContent = hasStudioNow ? "Nguyễn Ngọc Ngạn (Studio · Sẵn sàng)" : "Nguyễn Ngọc Ngạn (Studio · Đang thu)";
+        opt.textContent = hasStudioNow ? "Nguyễn Ngọc Ngạn (Studio - Sẵn sàng)" : "Nguyễn Ngọc Ngạn (Studio - Đang thu)";
       } else {
         opt.textContent = voice.name;
       }
@@ -3573,7 +3573,7 @@ function initTTSController() {
       els.ttsVoiceSelect.value = voices[0].voiceURI;
     }
     els.ttsVoiceSelect.disabled = false;
-    els.ttsVoiceSelect.title = "Chọn giọng đọc thật (Studio AI · Giọng AI chuẩn · Giọng thiết bị)";
+    els.ttsVoiceSelect.title = "Chọn giọng đọc thật (Studio, Giọng AI chuẩn, Giọng thiết bị)";
     ttsEngine.setVoice(els.ttsVoiceSelect.value || "auto");
   }
 
@@ -3740,7 +3740,7 @@ function openReaderReportModal(text) {
 
   if (els.readerReportMeta) {
     const chLabel = displayChapterTitle(state.currentIndex);
-    els.readerReportMeta.textContent = `${chLabel} · Đoạn ${activeReportParIndex + 1}`;
+    els.readerReportMeta.textContent = `${chLabel}, Đoạn ${activeReportParIndex + 1}`;
   }
   if (els.readerReportQuote) {
     els.readerReportQuote.textContent = activeReportText.length > 240
@@ -3968,7 +3968,7 @@ function initCommentsController() {
       
       const expResult = addReaderExp(20, "comment");
       if (expResult.leveledUp) {
-        showToast(`🎉 CHÚC MỪNG! Bạn đã thăng cấp: ${expResult.title}!`, 4000);
+        showToast(`Chúc mừng! Bạn đã thăng cấp: ${expResult.title}!`, 4000);
       }
       updateRankBadgeUI();
       showToast("✓ Đã đăng bình luận (+20 EXP)");
@@ -4241,7 +4241,7 @@ function updateRankBadgeUI() {
   if (els.myStandingIcon) els.myStandingIcon.textContent = profile.schoolIcon;
   const chaptersRead = getStoredChaptersRead();
   if (els.myStandingMeta) {
-    els.myStandingMeta.textContent = `${profile.exp.toLocaleString("vi-VN")} Tu Vi · ${chaptersRead} chương`;
+    els.myStandingMeta.textContent = `${profile.exp.toLocaleString("vi-VN")} Tu Vi, ${chaptersRead} chương`;
   }
 
   // Highlight active school card in dialog
@@ -4303,7 +4303,7 @@ async function renderLeaderboardData(school = "all") {
   if (els.myStandingIcon) els.myStandingIcon.textContent = profile.schoolIcon;
   const chaptersRead = getStoredChaptersRead();
   if (els.myStandingMeta) {
-    els.myStandingMeta.textContent = `${myExp.toLocaleString("vi-VN")} Tu Vi · ${chaptersRead} chương`;
+    els.myStandingMeta.textContent = `${myExp.toLocaleString("vi-VN")} Tu Vi, ${chaptersRead} chương`;
   }
   if (els.readerNicknameInput) els.readerNicknameInput.value = nickname;
 
@@ -4719,7 +4719,7 @@ function applyCachedBook(cachedBook) {
   state.currentIndex = Number(cachedBook.currentIndex) || 0;
   state.translations = {};
   els.bookTitle.textContent = state.title;
-  els.bookMeta.textContent = `${BRAND_NAME} · ${state.chapters.length} chương · Đã lưu trên thiết bị`;
+  els.bookMeta.textContent = `${BRAND_NAME}, ${state.chapters.length} chương, Đã lưu trên thiết bị`;
   els.readerBookCover.src = coverImageUrl(state.cover);
   document.title = `${state.title} | ${BRAND_NAME}`;
 }
@@ -5275,7 +5275,7 @@ async function refreshOpenCdnBook() {
   });
   const nextIndex = state.chapters.findIndex((chapter) => Number(chapter.chapterNumber) === Number(currentNumber));
   state.currentIndex = nextIndex >= 0 ? nextIndex : Math.min(state.currentIndex, state.chapters.length - 1);
-  els.bookMeta.textContent = `${BRAND_NAME} · ${index.totalChapters || state.chapters.length} chương · ${index.translatedChapters || 0} đã dịch`;
+  els.bookMeta.textContent = `${BRAND_NAME}, ${index.totalChapters || state.chapters.length} chương, ${index.translatedChapters || 0} đã dịch`;
   renderChapterControls();
   await loadCdnChapter(state.currentIndex, true);
 }
@@ -5334,7 +5334,7 @@ async function openBookFromCdn(book, cover, { startAtFirstChapter = false, targe
 
   showReader();
   applyReaderHeader();
-  els.bookMeta.textContent = `${BRAND_NAME} · ${index.totalChapters || state.chapters.length} chương · ${index.translatedChapters || 0} đã dịch`;
+  els.bookMeta.textContent = `${BRAND_NAME}, ${index.totalChapters || state.chapters.length} chương, ${index.translatedChapters || 0} đã dịch`;
   renderChapterControls();
 
   const savedProgress = startAtFirstChapter
@@ -5483,8 +5483,8 @@ function syncChapterUiTitle(index) {
   const storyNum = getStoryChapterNumber(index);
   const totalStory = getTotalStoryChapters();
   const chapterLabel = storyNum !== null
-    ? `${documentLabel} · ${storyNum} / ${totalStory}`
-    : `${documentLabel} · Phần mở đầu`;
+    ? `${documentLabel}, ${storyNum} / ${totalStory}`
+    : `${documentLabel}, Phần mở đầu`;
   els.chapterCounter.textContent = chapterLabel;
   els.bottomChapterCounter.textContent = chapterLabel;
 
