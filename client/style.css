@@ -197,48 +197,49 @@
 body:not(.dark) {
   color-scheme: light;
 
-  --bg: #f9f9f8;
+  --bg: #f8f5ef;
   --app-bg: var(--bg);
-  --bg-sunken: #f0f0ee;
-  --topbar: rgba(249, 249, 248, 0.92);
-  --sidebar: #f3f3f1;
+  --bg-sunken: #efeae0;
+  --topbar: rgba(252, 250, 246, 0.94);
+  --sidebar: #f3efe6;
   --surface: #ffffff;
-  --surface-raised: #f0f0ee;
-  --surface-hover: #e5e5e2;
+  --surface-soft: #f2ede3;
+  --surface-raised: #f2ede3;
+  --surface-hover: #e9e2d5;
 
-  --paper: #ffffff;
-  --paper-text: #191918;
+  --paper: #fffdf9;
+  --paper-text: #1c1917;
 
-  --text: #191918;
-  --text-soft: #444440;
-  --muted: #6b6b66;
-  --faint: #969690;
+  --text: #1c1917;
+  --text-soft: #3f3a36;
+  --muted: #5e5852;
+  --faint: #857e77;
 
-  --border: rgba(0, 0, 0, 0.1);
-  --border-soft: rgba(0, 0, 0, 0.05);
-  --border-strong: rgba(0, 0, 0, 0.22);
+  --border: rgba(28, 25, 23, 0.12);
+  --border-soft: rgba(28, 25, 23, 0.075);
+  --border-strong: rgba(28, 25, 23, 0.22);
 
   --accent: #9e472a;
-  --accent-strong: #ba5736;
-  --accent-2: #0891b2;
-  --accent-hot: #db2777;
+  --accent-strong: #82361d;
+  --accent-2: #0369a1;
+  --accent-hot: #be185d;
   --accent-ink: #ffffff;
-  --accent-wash: rgba(158, 71, 42, 0.1);
-  --vermilion: #e11d48;
-  --warm: #b45309;
-  --gold: #9e472a;
+  --accent-wash: rgba(158, 71, 42, 0.09);
+  --vermilion: #c2410c;
+  --warm: #9a5b13;
+  --gold: #8a5a19;
   --danger: #be123c;
 
-  --gradient: linear-gradient(135deg, #9e472a 0%, #c46343 50%, #d97d5f 100%);
-  --gradient-soft: linear-gradient(135deg, rgba(158, 71, 42, 0.14), rgba(8, 145, 178, 0.06));
-  --gradient-text: linear-gradient(120deg, #191918 0%, #444440 55%, #9e472a 100%);
+  --gradient: linear-gradient(135deg, #9e472a 0%, #b85635 55%, #cf7450 100%);
+  --gradient-soft: linear-gradient(135deg, rgba(158, 71, 42, 0.08), rgba(138, 90, 25, 0.04));
+  --gradient-text: linear-gradient(120deg, #1c1917 0%, #44403c 55%, #9e472a 100%);
 
-  --shadow-sm: 0 1px 2px rgba(25, 25, 24, 0.06);
-  --shadow-md: 0 8px 24px rgba(25, 25, 24, 0.08);
-  --shadow-lg: 0 20px 54px rgba(25, 25, 24, 0.12);
+  --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.05);
+  --shadow-md: 0 8px 24px rgba(28, 25, 23, 0.07);
+  --shadow-lg: 0 18px 44px rgba(28, 25, 23, 0.1);
   --shadow: var(--shadow-lg);
-  --glow: 0 0 0 1px rgba(158, 71, 42, 0.16), 0 10px 30px rgba(158, 71, 42, 0.12);
-  --glow-strong: 0 0 0 1px rgba(158, 71, 42, 0.3), 0 16px 44px rgba(158, 71, 42, 0.18);
+  --glow: 0 0 0 1px rgba(158, 71, 42, 0.14), 0 8px 24px rgba(158, 71, 42, 0.1);
+  --glow-strong: 0 0 0 1px rgba(158, 71, 42, 0.26), 0 14px 36px rgba(158, 71, 42, 0.15);
 }
 
 /* Theme Sepia — Giấy ngà cổ điển êm dịu */
@@ -315,28 +316,30 @@ body.theme-forest {
   --accent-strong: #34d399;
 }
 
-/* Theme Light — Nền giấy sáng tự nhiên */
+/* Theme Light — Nền giấy sáng ấm tự nhiên (Editorial Rice Paper) */
 body.theme-light {
   color-scheme: light;
-  --bg: #f9f9f8;
-  --app-bg: #f9f9f8;
-  --bg-sunken: #f0f0ee;
-  --topbar: rgba(249, 249, 248, 0.94);
-  --sidebar: #f3f3f1;
+  --bg: #f8f5ef;
+  --app-bg: #f8f5ef;
+  --bg-sunken: #efeae0;
+  --topbar: rgba(252, 250, 246, 0.94);
+  --sidebar: #f3efe6;
   --surface: #ffffff;
-  --surface-raised: #f0f0ee;
-  --surface-hover: #e5e5e2;
-  --paper: #ffffff;
-  --paper-text: #191918;
-  --text: #191918;
-  --text-soft: #444440;
-  --muted: #6b6b66;
-  --faint: #969690;
-  --border: rgba(0, 0, 0, 0.1);
-  --border-soft: rgba(0, 0, 0, 0.05);
-  --border-strong: rgba(0, 0, 0, 0.22);
+  --surface-soft: #f2ede3;
+  --surface-raised: #f2ede3;
+  --surface-hover: #e9e2d5;
+  --paper: #fffdf9;
+  --paper-text: #1c1917;
+  --text: #1c1917;
+  --text-soft: #3f3a36;
+  --muted: #5e5852;
+  --faint: #857e77;
+  --border: rgba(28, 25, 23, 0.12);
+  --border-soft: rgba(28, 25, 23, 0.075);
+  --border-strong: rgba(28, 25, 23, 0.22);
   --accent: #9e472a;
-  --accent-strong: #ba5736;
+  --accent-strong: #82361d;
+  --gold: #8a5a19;
 }
 
 /* Font styles — Typography chuyên nghiệp cho đọc tiểu thuyết */
@@ -398,7 +401,10 @@ body::before {
    forced a full-screen GPU framebuffer readback on every scroll pixel. */
 
 body:not(.dark)::before {
-  opacity: 0.35;
+  background:
+    radial-gradient(60vmax 45vmax at 16% 6%, rgba(158, 71, 42, 0.04), transparent 65%),
+    radial-gradient(50vmax 40vmax at 86% 12%, rgba(180, 130, 68, 0.045), transparent 62%);
+  opacity: 0.7;
 }
 
 /* Everything real sits above the two decorative layers. */
@@ -16389,217 +16395,354 @@ body.is-admin-workspace {
   scrollbar-color: var(--border) transparent;
 }
 
-/* Light theme core tokens */
-body:not(.dark) {
-  --bg: #f6f5f1;
-  --app-bg: #f6f5f1;
+/* Light theme core tokens (preserves Sepia parchment variables) */
+body:not(.dark):not(.theme-sepia) {
+  --bg: #f8f5ef;
+  --app-bg: #f8f5ef;
+  --bg-sunken: #efeae0;
+  --topbar: rgba(252, 250, 246, 0.94);
+  --sidebar: #f3efe6;
   --surface: #ffffff;
-  --surface-soft: #f0eee8;
-  --text: #18181b;
-  --muted: #52525b;
-  --border: rgba(24, 24, 27, 0.13);
-  --border-soft: rgba(24, 24, 27, 0.08);
+  --surface-soft: #f2ede3;
+  --surface-raised: #f2ede3;
+  --surface-hover: #e9e2d5;
+  --paper: #fffdf9;
+  --paper-text: #1c1917;
+  --text: #1c1917;
+  --text-soft: #3f3a36;
+  --muted: #5e5852;
+  --faint: #857e77;
+  --border: rgba(28, 25, 23, 0.12);
+  --border-soft: rgba(28, 25, 23, 0.075);
+  --border-strong: rgba(28, 25, 23, 0.22);
   --accent: #9e472a;
-  --accent-strong: #843820;
+  --accent-strong: #82361d;
+  --gold: #8a5a19;
 }
 
-/* ---------- 1. READER LIBRARY, SPOTLIGHT, REALMS, RANK, CATALOG (LIGHT) ---------- */
+/* ---------- 1. READER LIBRARY, SPOTLIGHT, REALMS, RANK, CATALOG, BOOK & READER (LIGHT) ---------- */
+
+/* 1A. Ambient Atmosphere — keep light mode calm, warm & free of neon/mint washes */
+body:not(.dark) .world-atmosphere,
+body:not(.dark)[data-active-realm] .world-atmosphere,
+body:not(.dark) [data-active-realm] .world-atmosphere {
+  background: radial-gradient(ellipse 90% 55% at 50% 8%, rgba(180, 126, 62, 0.06) 0%, rgba(248, 245, 239, 0) 72%) !important;
+  opacity: 0.7 !important;
+}
+
+body:not(.dark)[data-active-realm="Tiên hiệp"] .world-atmosphere,
+body:not(.dark) [data-active-realm="Tiên hiệp"] .world-atmosphere {
+  background: radial-gradient(ellipse 85% 50% at 50% 8%, rgba(180, 126, 62, 0.075) 0%, transparent 72%) !important;
+}
+
+body:not(.dark)[data-active-realm="Huyền huyễn"] .world-atmosphere,
+body:not(.dark) [data-active-realm="Huyền huyễn"] .world-atmosphere {
+  background: radial-gradient(ellipse 85% 50% at 50% 8%, rgba(139, 92, 246, 0.055) 0%, transparent 72%) !important;
+}
+
+body:not(.dark)[data-active-realm="Linh dị / Kinh dị"] .world-atmosphere,
+body:not(.dark) [data-active-realm="Linh dị / Kinh dị"] .world-atmosphere {
+  background: radial-gradient(ellipse 85% 50% at 50% 8%, rgba(158, 71, 42, 0.07) 0%, transparent 72%) !important;
+}
+
+body:not(.dark)[data-active-realm="Mạt thế"] .world-atmosphere,
+body:not(.dark) [data-active-realm="Mạt thế"] .world-atmosphere {
+  background: radial-gradient(ellipse 85% 50% at 50% 8%, rgba(14, 116, 144, 0.055) 0%, transparent 72%) !important;
+}
+
+body:not(.dark)[data-active-realm="Trinh thám"] .world-atmosphere,
+body:not(.dark) [data-active-realm="Trinh thám"] .world-atmosphere {
+  background: radial-gradient(ellipse 85% 50% at 50% 8%, rgba(15, 118, 110, 0.055) 0%, transparent 72%) !important;
+}
+
+/* 1B. Views & Topbars */
 body:not(.dark) .library-view,
-body:not(.dark) .book-view {
+body:not(.dark) .book-view,
+body:not(.dark) .reader-view {
   background: var(--bg) !important;
   color: var(--text) !important;
 }
 
-body:not(.dark) .library-topbar {
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-bottom: 1px solid rgba(24, 24, 27, 0.1) !important;
-  box-shadow: 0 2px 14px rgba(24, 24, 27, 0.05) !important;
+body:not(.dark) .library-topbar,
+body:not(.dark) .book-view-topbar,
+body:not(.dark) .reader-topbar {
+  background: var(--topbar) !important;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.09) !important;
+  box-shadow: 0 2px 12px rgba(28, 25, 23, 0.04) !important;
+  backdrop-filter: blur(18px) saturate(1.2) !important;
 }
 
-body:not(.dark) .library-brand .brand-title {
-  color: #18181b !important;
+body:not(.dark) .library-brand .brand-title,
+body:not(.dark) .book-view-crumb {
+  color: var(--text) !important;
 }
 
 body:not(.dark) .library-nav .nav-link {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
 body:not(.dark) .library-nav .nav-link:hover,
 body:not(.dark) .library-nav .nav-link.active {
-  color: #9e472a !important;
+  color: var(--accent) !important;
 }
 
-body:not(.dark) .library-actions .icon-button {
-  color: #27272a !important;
-  background: rgba(24, 24, 27, 0.05) !important;
-  border-color: rgba(24, 24, 27, 0.12) !important;
+body:not(.dark) .library-nav .nav-link.active::after {
+  background: var(--accent) !important;
+  box-shadow: 0 1px 6px rgba(158, 71, 42, 0.3) !important;
 }
 
-body:not(.dark) .library-actions .icon-button:hover {
-  color: #9e472a !important;
-  background: rgba(158, 71, 42, 0.1) !important;
+body:not(.dark) .library-actions .icon-button,
+body:not(.dark) .book-view-topbar .icon-button,
+body:not(.dark) .book-view-topbar .back-button,
+body:not(.dark) .reader-topbar .icon-button,
+body:not(.dark) .reader-topbar .back-button {
+  color: var(--text-soft) !important;
+  background: rgba(28, 25, 23, 0.04) !important;
+  border: 1px solid rgba(28, 25, 23, 0.11) !important;
+}
+
+body:not(.dark) .library-actions .icon-button:hover,
+body:not(.dark) .book-view-topbar .icon-button:hover,
+body:not(.dark) .book-view-topbar .back-button:hover,
+body:not(.dark) .reader-topbar .icon-button:hover,
+body:not(.dark) .reader-topbar .back-button:hover {
+  color: var(--accent) !important;
+  background: rgba(158, 71, 42, 0.09) !important;
   border-color: rgba(158, 71, 42, 0.28) !important;
 }
 
+body:not(.dark) .mobile-bar {
+  background: var(--topbar) !important;
+  border-top: 1px solid rgba(28, 25, 23, 0.1) !important;
+  box-shadow: 0 -4px 18px rgba(28, 25, 23, 0.06) !important;
+}
+
+body:not(.dark) .mobile-bar-item {
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .mobile-bar-item.is-active {
+  color: var(--accent) !important;
+}
+
+/* 1C. Curated Hero / Sanctuary Spotlight */
 body:not(.dark) .sanctuary-spotlight {
-  background: linear-gradient(160deg, #faf7f2 0%, #f3ede2 52%, #f6f5f1 100%) !important;
-  border-bottom: 1px solid rgba(24, 24, 27, 0.08) !important;
-  color: #18181b !important;
+  background: linear-gradient(175deg, #fbf8f3 0%, #f4eee3 62%, var(--bg) 100%) !important;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.08) !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .sanctuary-spotlight::before {
-  background: radial-gradient(circle at 22% 28%, rgba(158, 71, 42, 0.08), transparent 55%) !important;
+  background: radial-gradient(circle at 22% 28%, rgba(158, 71, 42, 0.07), transparent 56%) !important;
 }
 
 body:not(.dark) .spotlight-kicker {
-  color: #9e472a !important;
+  color: var(--accent) !important;
 }
 
 body:not(.dark) .spotlight-subhead {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
 body:not(.dark) .spotlight-badge-genre {
-  background: rgba(158, 71, 42, 0.12) !important;
-  color: #9e472a !important;
-  border-color: rgba(158, 71, 42, 0.28) !important;
+  background: rgba(158, 71, 42, 0.1) !important;
+  color: var(--accent-strong) !important;
+  border: 1px solid rgba(158, 71, 42, 0.24) !important;
 }
 
 body:not(.dark) .spotlight-badge-status,
 body:not(.dark) .spotlight-badge-chapters {
-  background: rgba(24, 24, 27, 0.06) !important;
-  color: #3f3f46 !important;
-  border-color: rgba(24, 24, 27, 0.12) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: var(--text-soft) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
 }
 
 body:not(.dark) .spotlight-title {
-  color: #18181b !important;
+  color: var(--text) !important;
   text-shadow: none !important;
 }
 
 body:not(.dark) .spotlight-author-line,
 body:not(.dark) .author-prefix {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
-body:not(.dark) .spotlight-author {
-  color: #9e472a !important;
+body:not(.dark) .spotlight-author,
+body:not(.dark) .spotlight-author-line .author-name,
+body:not(.dark) .author-name {
+  color: var(--accent) !important;
+  font-weight: 700 !important;
 }
 
 body:not(.dark) .spotlight-excerpt {
-  color: #3f3f46 !important;
-  border-left-color: #9e472a !important;
+  color: var(--text-soft) !important;
+  border-left-color: var(--accent) !important;
 }
 
-body:not(.dark) .spotlight-btn-read,
-body:not(.dark) .spotlight-btn-read span {
-  background: #9e472a !important;
+body:not(.dark) .spotlight-book-cover,
+body:not(.dark) .book-3d-cover {
+  box-shadow: 0 18px 36px rgba(28, 25, 23, 0.2), 0 4px 12px rgba(28, 25, 23, 0.12) !important;
+}
+
+body:not(.dark) .book-shadow-cast {
+  background: radial-gradient(ellipse at 50% 50%, rgba(28, 25, 23, 0.28) 0%, transparent 70%) !important;
+  filter: blur(10px) !important;
+}
+
+body:not(.dark) .book-ribbon {
+  box-shadow: 0 4px 10px rgba(28, 25, 23, 0.22) !important;
+}
+
+body:not(.dark) .spotlight-btn-read {
+  background: linear-gradient(135deg, #9e472a 0%, #86381e 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 8px 20px rgba(158, 71, 42, 0.22) !important;
+  border: none !important;
+  box-shadow: 0 8px 20px rgba(158, 71, 42, 0.24) !important;
+}
+
+body:not(.dark) .spotlight-btn-read:hover {
+  background: linear-gradient(135deg, #8a3c22 0%, #722e17 100%) !important;
+  box-shadow: 0 10px 24px rgba(158, 71, 42, 0.32) !important;
 }
 
 body:not(.dark) .spotlight-btn-read span {
   background: transparent !important;
+  color: #ffffff !important;
   box-shadow: none !important;
 }
 
-body:not(.dark) .spotlight-btn-detail,
-body:not(.dark) .spotlight-btn-detail span {
-  background: #ffffff !important;
-  color: #18181b !important;
-  border-color: rgba(24, 24, 27, 0.18) !important;
+body:not(.dark) .spotlight-btn-detail {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(28, 25, 23, 0.16) !important;
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04) !important;
 }
 
 body:not(.dark) .spotlight-btn-detail span {
   background: transparent !important;
+  color: inherit !important;
   border: 0 !important;
 }
 
 body:not(.dark) .spotlight-btn-detail:hover {
-  background: #f4f1ea !important;
-  border-color: #9e472a !important;
-  color: #9e472a !important;
+  background: #fff9f3 !important;
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
 }
 
 body:not(.dark) .reel-hint {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
 body:not(.dark) .reel-item {
-  background: #ffffff !important;
-  border-color: rgba(24, 24, 27, 0.1) !important;
-  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.04) !important;
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+  box-shadow: 0 3px 12px rgba(28, 25, 23, 0.04) !important;
 }
 
 body:not(.dark) .reel-item:hover,
 body:not(.dark) .reel-item.is-active {
-  background: #fffaf5 !important;
+  background: #fffaf4 !important;
   border-color: rgba(158, 71, 42, 0.45) !important;
+  box-shadow: 0 8px 20px rgba(158, 71, 42, 0.1) !important;
 }
 
 body:not(.dark) .reel-item-title {
-  color: #18181b !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .reel-item-genre {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
-/* Realms */
+/* 1D. Realms & Continue Reading */
 body:not(.dark) .realms-title,
 body:not(.dark) .rank-section h2,
-body:not(.dark) .catalog-section h2 {
-  color: #18181b !important;
+body:not(.dark) .catalog-section h2,
+body:not(.dark) .continue-band h2 {
+  color: var(--text) !important;
 }
 
 body:not(.dark) .realms-desc,
 body:not(.dark) .rank-subtitle {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
 body:not(.dark) .realm-card {
-  background: #ffffff !important;
-  border-color: rgba(24, 24, 27, 0.1) !important;
-  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04) !important;
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04) !important;
 }
 
 body:not(.dark) .realm-card:hover {
-  background: #fffcf8 !important;
+  background: #fffcf7 !important;
   border-color: rgba(158, 71, 42, 0.4) !important;
-  box-shadow: 0 10px 24px rgba(24, 24, 27, 0.08) !important;
+  box-shadow: 0 12px 26px rgba(28, 25, 23, 0.08) !important;
 }
 
 body:not(.dark) .realm-name {
-  color: #18181b !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .realm-tagline {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
 body:not(.dark) .realm-icon {
-  color: #9e472a !important;
+  color: var(--accent) !important;
   background: rgba(158, 71, 42, 0.09) !important;
-  font-weight: 700 !important;
+  border: 1px solid rgba(158, 71, 42, 0.16) !important;
+  font-weight: 800 !important;
 }
 
-/* Rank Champion & Contenders */
+body:not(.dark) .realm-count {
+  color: #7c4d12 !important;
+  background: rgba(180, 120, 40, 0.11) !important;
+  border: 1px solid rgba(180, 120, 40, 0.26) !important;
+}
+
+body:not(.dark) .continue-band {
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+  border-left: 3px solid var(--accent) !important;
+  border-radius: 14px !important;
+  padding: 1.25rem 1.5rem !important;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04) !important;
+}
+
+/* 1E. Progress Ranking (#rankSection — Champion Stage & #02–#06 Contenders) */
 body:not(.dark) .rank-champion-stage {
-  background: linear-gradient(145deg, #ffffff 0%, #faf6ef 100%) !important;
-  border: 1px solid rgba(24, 24, 27, 0.11) !important;
-  box-shadow: 0 12px 32px rgba(24, 24, 27, 0.06) !important;
+  background: linear-gradient(150deg, #ffffff 0%, #faf5ec 100%) !important;
+  border: 1px solid rgba(158, 71, 42, 0.2) !important;
+  box-shadow: 0 12px 32px rgba(28, 25, 23, 0.07) !important;
+}
+
+body:not(.dark) .rank-champion-stage:hover {
+  border-color: rgba(158, 71, 42, 0.42) !important;
+  box-shadow: 0 18px 40px rgba(28, 25, 23, 0.1) !important;
+}
+
+body:not(.dark) .champion-bg-watermark {
+  color: rgba(158, 71, 42, 0.055) !important;
 }
 
 body:not(.dark) .champion-rank-pill,
 body:not(.dark) .champion-status-pill {
-  background: rgba(24, 24, 27, 0.07) !important;
-  color: #27272a !important;
-  border-color: rgba(24, 24, 27, 0.12) !important;
+  background: rgba(28, 25, 23, 0.06) !important;
+  color: var(--text-soft) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+}
+
+body:not(.dark) .champion-badge,
+body:not(.dark) .champion-crown-badge {
+  background: rgba(158, 71, 42, 0.1) !important;
+  color: var(--accent-strong) !important;
+  border: 1px solid rgba(158, 71, 42, 0.26) !important;
 }
 
 body:not(.dark) .champion-title,
 body:not(.dark) .contender-title {
-  color: #18181b !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .champion-author,
@@ -16609,67 +16752,235 @@ body:not(.dark) .contenders-hint,
 body:not(.dark) .contender-status,
 body:not(.dark) .contender-author,
 body:not(.dark) .contender-action-icon {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
+body:not(.dark) .champion-stat .stat-num,
 body:not(.dark) .champion-stat strong {
-  color: #18181b !important;
+  color: var(--accent) !important;
+}
+
+body:not(.dark) .champion-read-btn {
+  background: linear-gradient(135deg, #9e472a 0%, #86381e 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 6px 18px rgba(158, 71, 42, 0.26) !important;
+}
+
+body:not(.dark) .champion-read-btn:hover {
+  background: linear-gradient(135deg, #8a3c22 0%, #722e17 100%) !important;
+  box-shadow: 0 10px 24px rgba(158, 71, 42, 0.34) !important;
 }
 
 body:not(.dark) .champion-detail-btn {
-  background: #ffffff !important;
-  color: #18181b !important;
-  border-color: rgba(24, 24, 27, 0.18) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(28, 25, 23, 0.16) !important;
+}
+
+body:not(.dark) .champion-detail-btn:hover {
+  background: #fff9f3 !important;
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
 }
 
 body:not(.dark) .rank-contenders-stack {
-  background: #ffffff !important;
-  border: 1px solid rgba(24, 24, 27, 0.1) !important;
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+  box-shadow: 0 8px 28px rgba(28, 25, 23, 0.05) !important;
 }
 
+body:not(.dark) .contenders-stack-header {
+  border-bottom: 1px solid rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .contenders-label {
+  color: var(--accent) !important;
+}
+
+body:not(.dark) .contender-row,
 body:not(.dark) .contender-card {
-  background: #faf9f6 !important;
-  border-color: rgba(24, 24, 27, 0.08) !important;
+  background: #faf7f2 !important;
+  border: 1px solid rgba(28, 25, 23, 0.08) !important;
+  box-shadow: none !important;
 }
 
+body:not(.dark) .contender-row:hover,
 body:not(.dark) .contender-card:hover {
-  background: #fff7f0 !important;
-  border-color: rgba(158, 71, 42, 0.35) !important;
+  background: #fff6ed !important;
+  border-color: rgba(158, 71, 42, 0.36) !important;
+  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.07) !important;
+}
+
+body:not(.dark) .contender-row:hover .contender-title {
+  color: var(--accent-strong) !important;
+}
+
+body:not(.dark) .contender-row:hover .contender-action-icon {
+  color: var(--accent) !important;
 }
 
 body:not(.dark) .contender-rank-badge {
-  color: #18181b !important;
-  background: rgba(24, 24, 27, 0.08) !important;
+  color: var(--text-soft) !important;
+  background: rgba(28, 25, 23, 0.08) !important;
+  border: 1px solid rgba(28, 25, 23, 0.08) !important;
 }
 
-/* Catalog Book Cards */
+body:not(.dark) .contender-rank-badge.badge-silver {
+  background: linear-gradient(135deg, #e7e5e4 0%, #d6d3d1 100%) !important;
+  color: #292524 !important;
+  box-shadow: 0 2px 6px rgba(28, 25, 23, 0.1) !important;
+}
+
+body:not(.dark) .contender-rank-badge.badge-bronze {
+  background: linear-gradient(135deg, #b45309 0%, #92400e 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.24) !important;
+}
+
+body:not(.dark) .contender-thumb-wrap {
+  box-shadow: 0 3px 8px rgba(28, 25, 23, 0.16) !important;
+}
+
+body:not(.dark) .contender-genre {
+  color: var(--accent-strong) !important;
+  background: rgba(158, 71, 42, 0.09) !important;
+  padding: 0.1rem 0.45rem !important;
+  border-radius: 999px !important;
+}
+
+/* 1F. Library Catalog, Filter Bar & Book Cards */
+body:not(.dark) .catalog-filter-bar {
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+  box-shadow: 0 3px 12px rgba(28, 25, 23, 0.03) !important;
+}
+
+body:not(.dark) .catalog-view-tabs {
+  background: var(--bg-sunken) !important;
+  border: 1px solid rgba(28, 25, 23, 0.08) !important;
+}
+
+body:not(.dark) .filter-tab {
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .filter-tab.is-active {
+  background: var(--surface) !important;
+  color: var(--accent) !important;
+  box-shadow: 0 1px 4px rgba(28, 25, 23, 0.08) !important;
+}
+
+body:not(.dark) .catalog-search input,
+body:not(.dark) .catalog-filter-bar select {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: rgba(28, 25, 23, 0.14) !important;
+}
+
+body:not(.dark) .genre-pill {
+  background: var(--surface) !important;
+  color: var(--text-soft) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+}
+
+body:not(.dark) .genre-pill:hover {
+  border-color: rgba(158, 71, 42, 0.4) !important;
+  color: var(--accent) !important;
+}
+
+body:not(.dark) .genre-pill.is-active {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 4px 12px rgba(158, 71, 42, 0.24) !important;
+}
+
 body:not(.dark) .book-card {
-  background: #ffffff !important;
-  border-color: rgba(24, 24, 27, 0.1) !important;
-  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04) !important;
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+  box-shadow: 0 4px 14px rgba(28, 25, 23, 0.04) !important;
 }
 
 body:not(.dark) .book-card:hover {
-  border-color: rgba(158, 71, 42, 0.38) !important;
-  box-shadow: 0 12px 26px rgba(24, 24, 27, 0.08) !important;
+  border-color: rgba(158, 71, 42, 0.4) !important;
+  box-shadow: 0 12px 28px rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .book-card.is-editorial-lead {
+  background: linear-gradient(135deg, #ffffff 0%, #faf5ec 100%) !important;
+  border: 1px solid rgba(158, 71, 42, 0.26) !important;
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.06) !important;
+}
+
+body:not(.dark) .book-card.is-editorial-lead:hover {
+  border-color: rgba(158, 71, 42, 0.48) !important;
+  box-shadow: 0 14px 32px rgba(28, 25, 23, 0.1) !important;
+}
+
+body:not(.dark) .editorial-lead-badge {
+  background: linear-gradient(135deg, #9e472a 0%, #7c321a 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.28) !important;
 }
 
 body:not(.dark) .book-card h3,
 body:not(.dark) .book-card .book-title {
-  color: #18181b !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .book-card .book-author,
 body:not(.dark) .book-card .book-description,
 body:not(.dark) .book-card.is-editorial-lead .book-description {
-  color: #52525b !important;
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .book-card .genre-tag {
+  background: rgba(158, 71, 42, 0.09) !important;
+  color: var(--accent-strong) !important;
+  border: 1px solid rgba(158, 71, 42, 0.18) !important;
+}
+
+body:not(.dark) .book-card .book-status.status-ongoing {
+  background: rgba(3, 105, 161, 0.09) !important;
+  color: #0369a1 !important;
+  border: 1px solid rgba(3, 105, 161, 0.2) !important;
+}
+
+body:not(.dark) .book-card .book-status.status-full {
+  background: rgba(4, 120, 87, 0.1) !important;
+  color: #047857 !important;
+  border: 1px solid rgba(4, 120, 87, 0.22) !important;
+}
+
+body:not(.dark) .book-card .book-status.status-untranslated {
+  background: rgba(28, 25, 23, 0.06) !important;
+  color: var(--muted) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+}
+
+body:not(.dark) .catalog-translate-badge {
+  background: #f5f0e6 !important;
+  color: #6b4423 !important;
+  border: 1px solid rgba(158, 71, 42, 0.18) !important;
+}
+
+body:not(.dark) .book-read-button {
+  background: linear-gradient(135deg, #9e472a 0%, #86381e 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(158, 71, 42, 0.24) !important;
+}
+
+body:not(.dark) .book-read-button:hover {
+  background: linear-gradient(135deg, #8a3c22 0%, #722e17 100%) !important;
+  box-shadow: 0 6px 16px rgba(158, 71, 42, 0.34) !important;
 }
 
 body:not(.dark) .streak-badge,
 body:not(.dark) .streak-badge span,
 body:not(.dark) .reader-rank-badge {
   background: rgba(158, 71, 42, 0.08) !important;
-  color: #9e472a !important;
+  color: var(--accent) !important;
   border-color: rgba(158, 71, 42, 0.22) !important;
 }
 
@@ -16678,33 +16989,293 @@ body:not(.dark) .streak-badge span {
   border: 0 !important;
 }
 
-/* Reader dialogs, TTS bar, comments & rank hub in light mode */
+/* 1G. Request Band, Support Band & Footer */
+body:not(.dark) .request-band {
+  background: linear-gradient(135deg, #fffdf9 0%, #f5efe4 100%) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.04) !important;
+}
+
+body:not(.dark) .contact-link {
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.12) !important;
+  color: var(--text) !important;
+}
+
+body:not(.dark) .contact-link:hover {
+  border-color: rgba(158, 71, 42, 0.4) !important;
+  background: #fffaf4 !important;
+}
+
+body:not(.dark) .support-band {
+  background: #f3eee4 !important;
+  border-top: 1px solid rgba(28, 25, 23, 0.09) !important;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .support-anonymous-card {
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.11) !important;
+  box-shadow: 0 10px 28px rgba(28, 25, 23, 0.06) !important;
+}
+
+body:not(.dark) .support-anon-icon {
+  background: #f5f0e6 !important;
+  border-color: rgba(28, 25, 23, 0.1) !important;
+}
+
+body:not(.dark) .support-anon-info strong {
+  color: var(--text) !important;
+}
+
+body:not(.dark) .support-anon-info p {
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .telegram-badge,
+body:not(.dark) .sponsor-channel-btn.telegram {
+  background: rgba(2, 132, 199, 0.1) !important;
+  color: #0369a1 !important;
+  border: 1px solid rgba(2, 132, 199, 0.25) !important;
+}
+
+body:not(.dark) .telegram-badge:hover,
+body:not(.dark) .sponsor-channel-btn.telegram:hover {
+  background: rgba(2, 132, 199, 0.18) !important;
+}
+
+body:not(.dark) .email-badge,
+body:not(.dark) .sponsor-channel-btn.email {
+  background: #f4efe6 !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(28, 25, 23, 0.14) !important;
+}
+
+body:not(.dark) .email-badge:hover,
+body:not(.dark) .sponsor-channel-btn.email:hover {
+  background: #ebe3d5 !important;
+  color: var(--accent-strong) !important;
+  border-color: rgba(158, 71, 42, 0.3) !important;
+}
+
+body:not(.dark) .library-footer {
+  border-top-color: rgba(28, 25, 23, 0.1) !important;
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .library-footer a,
+body:not(.dark) .library-footer button {
+  color: var(--text-soft) !important;
+}
+
+body:not(.dark) .library-footer a:hover,
+body:not(.dark) .library-footer button:hover {
+  color: var(--accent) !important;
+}
+
+/* 1H. Book Detail View (#bookView — Warm Editorial Light Hero) */
+body:not(.dark) .book-view-backdrop {
+  opacity: 0.14 !important;
+  filter: saturate(0.5) blur(18px) !important;
+}
+
+body:not(.dark) .book-view-overlay {
+  background:
+    linear-gradient(180deg, rgba(248, 245, 239, 0.72) 0%, rgba(248, 245, 239, 0.92) 68%, var(--bg) 100%) !important;
+}
+
+body:not(.dark) .book-view-hero {
+  background: linear-gradient(135deg, #ffffff 0%, #faf5ec 100%) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+  border-radius: 20px !important;
+  padding: clamp(1.25rem, 3vw, 2rem) !important;
+  box-shadow: 0 12px 34px rgba(28, 25, 23, 0.06) !important;
+}
+
+body:not(.dark) .book-view-cover {
+  box-shadow: 0 14px 32px rgba(28, 25, 23, 0.18) !important;
+}
+
+body:not(.dark) .book-view-summary {
+  color: var(--text) !important;
+  text-shadow: none !important;
+}
+
+body:not(.dark) .book-view-summary h1 {
+  color: var(--text) !important;
+}
+
+body:not(.dark) .book-view-summary .book-view-author,
+body:not(.dark) .book-view-summary .book-view-facts dt,
+body:not(.dark) .book-view-summary .book-view-hint {
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .book-view-summary .book-view-facts dd {
+  color: var(--text) !important;
+}
+
+body:not(.dark) .book-view-labels .genre-tag {
+  background: rgba(158, 71, 42, 0.1) !important;
+  color: var(--accent-strong) !important;
+  border: 1px solid rgba(158, 71, 42, 0.24) !important;
+}
+
+body:not(.dark) .book-view-labels .book-status {
+  background: rgba(3, 105, 161, 0.1) !important;
+  color: #0369a1 !important;
+  border: 1px solid rgba(3, 105, 161, 0.24) !important;
+}
+
+body:not(.dark) .book-view-labels .book-status.status-full {
+  background: rgba(4, 120, 87, 0.1) !important;
+  color: #047857 !important;
+  border-color: rgba(4, 120, 87, 0.24) !important;
+}
+
+body:not(.dark) .translate-bar-container {
+  background: var(--bg) !important;
+  border: 1px solid rgba(28, 25, 23, 0.1) !important;
+}
+
+body:not(.dark) .translate-bar-label {
+  color: var(--text-soft) !important;
+}
+
+body:not(.dark) .translate-bar-label strong {
+  color: var(--accent) !important;
+}
+
+body:not(.dark) .translate-bar-track {
+  background: rgba(28, 25, 23, 0.1) !important;
+}
+
+body:not(.dark) .book-view-translate-state {
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .book-view-actions .secondary-action {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(28, 25, 23, 0.15) !important;
+}
+
+body:not(.dark) .book-view-actions .secondary-action:hover {
+  background: #fff9f3 !important;
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+body:not(.dark) .book-view-panel {
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.09) !important;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.035) !important;
+}
+
+/* 1I. Chapter Reader View (#readerView), Header Balance, Sponsor Slot & Opening Portal */
+body:not(.dark) .reader-sidebar {
+  background: var(--sidebar) !important;
+  border-right: 1px solid rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .paper-header {
+  justify-items: center;
+}
+
+body:not(.dark) .paper-header .eyebrow {
+  padding-left: 0 !important;
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .paper-header .eyebrow::before {
+  position: static !important;
+  display: block !important;
+  margin: 0 auto 0.65rem !important;
+  width: 2.25rem !important;
+  height: 2px !important;
+}
+
+body:not(.dark) .paper-header .status-pill {
+  justify-self: center !important;
+  background: rgba(158, 71, 42, 0.09) !important;
+  color: var(--accent-strong) !important;
+  border: 1px solid rgba(158, 71, 42, 0.2) !important;
+}
+
+body:not(.dark) .reader-settings-panel {
+  background: rgba(255, 253, 249, 0.98) !important;
+  border: 1px solid rgba(28, 25, 23, 0.13) !important;
+  box-shadow: 0 16px 40px rgba(28, 25, 23, 0.14) !important;
+}
+
+body:not(.dark) .chapter-sponsor-slot {
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+body:not(.dark) .sponsor-slot-inner {
+  background: linear-gradient(180deg, #ffffff 0%, #faf6ef 100%) !important;
+  border: 1px dashed rgba(158, 71, 42, 0.3) !important;
+  color: var(--text) !important;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.04) !important;
+}
+
+body:not(.dark) .sponsor-slot-badge {
+  background: rgba(158, 71, 42, 0.1) !important;
+  color: var(--accent-strong) !important;
+  border: 1px solid rgba(158, 71, 42, 0.2) !important;
+}
+
+body:not(.dark) .sponsor-slot-dismiss {
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .sponsor-slot-dismiss:hover {
+  color: var(--text) !important;
+}
+
+body:not(.dark) .sponsor-slot-cta {
+  background: linear-gradient(135deg, #9e472a 0%, #82361d 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(158, 71, 42, 0.24) !important;
+}
+
+body:not(.dark) .sponsor-slot-cta:hover {
+  background: linear-gradient(135deg, #8a3c22 0%, #6e2c16 100%) !important;
+  box-shadow: 0 6px 18px rgba(158, 71, 42, 0.34) !important;
+}
+
+body:not(.dark) .book-opening-portal {
+  background: rgba(248, 245, 239, 0.94) !important;
+}
+
+/* 1J. TTS Bar, Reader Dialogs (#sponsorDialog, #dmcaModal, #authDialog, Rank Hub) */
 body:not(.dark) .tts-audio-bar {
-  background: rgba(255, 255, 255, 0.97) !important;
-  border-top: 1px solid rgba(24, 24, 27, 0.12) !important;
-  color: #18181b !important;
-  box-shadow: 0 -6px 24px rgba(24, 24, 27, 0.08) !important;
+  background: rgba(255, 253, 249, 0.97) !important;
+  border-top: 1px solid rgba(28, 25, 23, 0.12) !important;
+  color: var(--text) !important;
+  box-shadow: 0 -6px 24px rgba(28, 25, 23, 0.08) !important;
 }
 
 body:not(.dark) .tts-chapter-title,
 body:not(.dark) .tts-btn,
 body:not(.dark) .tts-btn-sub {
-  color: #18181b !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .tts-status {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
 body:not(.dark) .tts-select {
-  background: #f4f4f2 !important;
-  color: #18181b !important;
-  border-color: rgba(24, 24, 27, 0.16) !important;
+  background: var(--bg-sunken) !important;
+  color: var(--text) !important;
+  border-color: rgba(28, 25, 23, 0.16) !important;
 }
 
 body:not(.dark) .tts-select option {
   background: #ffffff !important;
-  color: #18181b !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .sleep-timer-dialog,
@@ -16715,9 +17286,94 @@ body:not(.dark) .comments-drawer,
 body:not(.dark) .sponsor-dialog,
 body:not(.dark) .rank-school-dialog,
 body:not(.dark) .auth-dialog {
-  background: #ffffff !important;
-  color: #18181b !important;
-  border-color: rgba(24, 24, 27, 0.14) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: rgba(28, 25, 23, 0.13) !important;
+  box-shadow: 0 24px 60px rgba(28, 25, 23, 0.18) !important;
+}
+
+body:not(.dark) .sponsor-dialog-header {
+  border-bottom: 1px solid rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .sponsor-stat-card {
+  background: #f8f5ef !important;
+  border: 1px solid rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .sponsor-option-item {
+  background: #faf8f4 !important;
+  border: 1px solid rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .sponsor-option-item.is-featured {
+  background: #fff7ef !important;
+  border-color: rgba(158, 71, 42, 0.35) !important;
+}
+
+body:not(.dark) .sponsor-price-badge {
+  background: rgba(158, 71, 42, 0.1) !important;
+  border: 1px solid rgba(158, 71, 42, 0.28) !important;
+  color: #82361d !important;
+}
+
+body:not(.dark) .sponsor-spec-tag {
+  color: var(--text-soft) !important;
+  background: #efeae0 !important;
+  border: 1px solid rgba(28, 25, 23, 0.08) !important;
+}
+
+body:not(.dark) .sponsor-meta-card {
+  background: #f8f5ef !important;
+  border: 1px solid rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .sponsor-policy-note {
+  color: #1e4e68 !important;
+  background: #f0f7fa !important;
+  border: 1px solid rgba(3, 105, 161, 0.22) !important;
+}
+
+body:not(.dark) .sponsor-contact-box {
+  background: #faf5ec !important;
+  border: 1px solid rgba(158, 71, 42, 0.22) !important;
+}
+
+body:not(.dark) .dmca-card {
+  background: var(--surface) !important;
+  border: 1px solid rgba(28, 25, 23, 0.13) !important;
+  color: var(--text) !important;
+  box-shadow: 0 24px 60px rgba(28, 25, 23, 0.18) !important;
+}
+
+body:not(.dark) .dmca-header {
+  background: #faf7f2 !important;
+  border-bottom: 1px solid rgba(28, 25, 23, 0.09) !important;
+}
+
+body:not(.dark) .dmca-header h3 {
+  color: var(--text) !important;
+}
+
+body:not(.dark) .dmca-subtitle {
+  color: var(--muted) !important;
+}
+
+body:not(.dark) .dmca-body {
+  color: var(--text-soft) !important;
+}
+
+body:not(.dark) .dmca-section h4 {
+  color: var(--accent) !important;
+}
+
+body:not(.dark) .dmca-contact-card {
+  background: #f8f5ef !important;
+  border: 1px solid rgba(158, 71, 42, 0.22) !important;
+}
+
+body:not(.dark) .dmca-contact-card a {
+  color: var(--accent-strong) !important;
 }
 
 body:not(.dark) .sleep-option-btn,
@@ -16729,9 +17385,9 @@ body:not(.dark) .comment-author-input,
 body:not(.dark) .comment-content-input,
 body:not(.dark) .nickname-input,
 body:not(.dark) .school-card {
-  background: #f6f5f1 !important;
-  color: #18181b !important;
-  border-color: rgba(24, 24, 27, 0.14) !important;
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  border-color: rgba(28, 25, 23, 0.14) !important;
 }
 
 body:not(.dark) .reader-report-header h3,
@@ -16750,31 +17406,24 @@ body:not(.dark) .podium-name,
 body:not(.dark) .lb-name,
 body:not(.dark) .my-standing-name-row strong,
 body:not(.dark) .quote-dialog-header h2 {
-  color: #18181b !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .sponsor-subhead,
-body:not(.dark) .sponsor-policy-note,
 body:not(.dark) .school-card-path,
 body:not(.dark) .my-standing-info small,
 body:not(.dark) .instant-banner-text p {
-  color: #52525b !important;
-}
-
-body:not(.dark) .sponsor-slot-inner {
-  background: #faf9f6 !important;
-  border-color: rgba(24, 24, 27, 0.12) !important;
-  color: #18181b !important;
+  color: var(--muted) !important;
 }
 
 body:not(.dark) .rank-hub-tab,
 body:not(.dark) .leaderboard-pill {
-  color: #52525b !important;
+  color: var(--muted) !important;
 }
 
 body:not(.dark) .rank-hub-tab.active,
 body:not(.dark) .leaderboard-pill.active {
-  color: #9e472a !important;
+  color: var(--accent) !important;
   background: rgba(158, 71, 42, 0.1) !important;
 }
 
