@@ -122,7 +122,9 @@ create policy chat_messages_delete_own on chat_messages for delete
 revoke all on chat_bans from anon, authenticated;
 grant all on chat_bans to service_role;
 
--- Enable Supabase Realtime replication for chat_messages.
+-- Enable Supabase Realtime replication for chat_messages (FULL replica identity so filtered DELETE events carry room_id).
+alter table public.chat_messages replica identity full;
+
 do $$
 begin
   if not exists (
