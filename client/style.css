@@ -5688,7 +5688,7 @@ body.theme-forest .document-text .tts-paragraph-highlight.tts-speaking {
 .auth-account-card {
   display: flex;
   align-items: center;
-  gap: 0.95rem;
+  gap: 1rem;
   padding: 0.85rem 1rem;
   background: color-mix(in srgb, var(--app-bg) 60%, var(--surface));
   border: 1px solid var(--border-soft);
