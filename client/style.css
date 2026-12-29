@@ -16312,187 +16312,200 @@ body:not(.dark) {
 /* ---------- 1. READER LIBRARY, SPOTLIGHT, REALMS, RANK, CATALOG (LIGHT) ---------- */
 body:not(.dark) .library-view,
 body:not(.dark) .book-view {
-  background: var(--bg);
-  color: var(--text);
+  background: var(--bg) !important;
+  color: var(--text) !important;
 }
 
 body:not(.dark) .library-topbar {
-  background: rgba(255, 255, 255, 0.94);
-  border-bottom: 1px solid rgba(24, 24, 27, 0.09);
-  box-shadow: 0 2px 14px rgba(24, 24, 27, 0.04);
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-bottom: 1px solid rgba(24, 24, 27, 0.1) !important;
+  box-shadow: 0 2px 14px rgba(24, 24, 27, 0.05) !important;
 }
 
 body:not(.dark) .library-brand .brand-title {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .library-nav .nav-link {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .library-nav .nav-link:hover,
 body:not(.dark) .library-nav .nav-link.active {
-  color: #9e472a;
+  color: #9e472a !important;
 }
 
 body:not(.dark) .library-actions .icon-button {
-  color: #27272a;
-  background: rgba(24, 24, 27, 0.04);
-  border-color: rgba(24, 24, 27, 0.1);
+  color: #27272a !important;
+  background: rgba(24, 24, 27, 0.05) !important;
+  border-color: rgba(24, 24, 27, 0.12) !important;
 }
 
 body:not(.dark) .library-actions .icon-button:hover {
-  color: #9e472a;
-  background: rgba(158, 71, 42, 0.09);
-  border-color: rgba(158, 71, 42, 0.25);
+  color: #9e472a !important;
+  background: rgba(158, 71, 42, 0.1) !important;
+  border-color: rgba(158, 71, 42, 0.28) !important;
 }
 
 body:not(.dark) .sanctuary-spotlight {
-  background: linear-gradient(160deg, #faf7f2 0%, #f3ede2 52%, #f6f5f1 100%);
-  border-bottom: 1px solid rgba(24, 24, 27, 0.08);
-  color: #18181b;
+  background: linear-gradient(160deg, #faf7f2 0%, #f3ede2 52%, #f6f5f1 100%) !important;
+  border-bottom: 1px solid rgba(24, 24, 27, 0.08) !important;
+  color: #18181b !important;
 }
 
 body:not(.dark) .sanctuary-spotlight::before {
-  background: radial-gradient(circle at 22% 28%, rgba(158, 71, 42, 0.08), transparent 55%);
+  background: radial-gradient(circle at 22% 28%, rgba(158, 71, 42, 0.08), transparent 55%) !important;
 }
 
 body:not(.dark) .spotlight-kicker {
-  color: #9e472a;
+  color: #9e472a !important;
 }
 
 body:not(.dark) .spotlight-subhead {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .spotlight-badge-genre {
-  background: rgba(158, 71, 42, 0.12);
-  color: #9e472a;
-  border-color: rgba(158, 71, 42, 0.26);
+  background: rgba(158, 71, 42, 0.12) !important;
+  color: #9e472a !important;
+  border-color: rgba(158, 71, 42, 0.28) !important;
 }
 
 body:not(.dark) .spotlight-badge-status,
 body:not(.dark) .spotlight-badge-chapters {
-  background: rgba(24, 24, 27, 0.05);
-  color: #3f3f46;
-  border-color: rgba(24, 24, 27, 0.12);
+  background: rgba(24, 24, 27, 0.06) !important;
+  color: #3f3f46 !important;
+  border-color: rgba(24, 24, 27, 0.12) !important;
 }
 
 body:not(.dark) .spotlight-title {
-  color: #18181b;
-  text-shadow: none;
+  color: #18181b !important;
+  text-shadow: none !important;
 }
 
 body:not(.dark) .spotlight-author-line,
 body:not(.dark) .author-prefix {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .spotlight-author {
-  color: #9e472a;
+  color: #9e472a !important;
 }
 
 body:not(.dark) .spotlight-excerpt {
-  color: #3f3f46;
-  border-left-color: #9e472a;
+  color: #3f3f46 !important;
+  border-left-color: #9e472a !important;
 }
 
-body:not(.dark) .spotlight-btn-read {
-  background: #9e472a;
-  color: #ffffff;
-  box-shadow: 0 8px 20px rgba(158, 71, 42, 0.22);
+body:not(.dark) .spotlight-btn-read,
+body:not(.dark) .spotlight-btn-read span {
+  background: #9e472a !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(158, 71, 42, 0.22) !important;
 }
 
-body:not(.dark) .spotlight-btn-detail {
-  background: #ffffff;
-  color: #18181b;
-  border-color: rgba(24, 24, 27, 0.18);
+body:not(.dark) .spotlight-btn-read span {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body:not(.dark) .spotlight-btn-detail,
+body:not(.dark) .spotlight-btn-detail span {
+  background: #ffffff !important;
+  color: #18181b !important;
+  border-color: rgba(24, 24, 27, 0.18) !important;
+}
+
+body:not(.dark) .spotlight-btn-detail span {
+  background: transparent !important;
+  border: 0 !important;
 }
 
 body:not(.dark) .spotlight-btn-detail:hover {
-  background: #f4f1ea;
-  border-color: #9e472a;
-  color: #9e472a;
+  background: #f4f1ea !important;
+  border-color: #9e472a !important;
+  color: #9e472a !important;
 }
 
 body:not(.dark) .reel-hint {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .reel-item {
-  background: #ffffff;
-  border-color: rgba(24, 24, 27, 0.1);
-  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.04);
+  background: #ffffff !important;
+  border-color: rgba(24, 24, 27, 0.1) !important;
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.04) !important;
 }
 
 body:not(.dark) .reel-item:hover,
 body:not(.dark) .reel-item.is-active {
-  background: #fffaf5;
-  border-color: rgba(158, 71, 42, 0.45);
+  background: #fffaf5 !important;
+  border-color: rgba(158, 71, 42, 0.45) !important;
 }
 
 body:not(.dark) .reel-item-title {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .reel-item-genre {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 /* Realms */
 body:not(.dark) .realms-title,
 body:not(.dark) .rank-section h2,
 body:not(.dark) .catalog-section h2 {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .realms-desc,
 body:not(.dark) .rank-subtitle {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .realm-card {
-  background: #ffffff;
-  border-color: rgba(24, 24, 27, 0.1);
-  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04);
+  background: #ffffff !important;
+  border-color: rgba(24, 24, 27, 0.1) !important;
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04) !important;
 }
 
 body:not(.dark) .realm-card:hover {
-  background: #fffcf8;
-  border-color: rgba(158, 71, 42, 0.4);
-  box-shadow: 0 10px 24px rgba(24, 24, 27, 0.08);
+  background: #fffcf8 !important;
+  border-color: rgba(158, 71, 42, 0.4) !important;
+  box-shadow: 0 10px 24px rgba(24, 24, 27, 0.08) !important;
 }
 
 body:not(.dark) .realm-name {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .realm-tagline {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .realm-icon {
-  color: #9e472a;
-  background: rgba(158, 71, 42, 0.09);
+  color: #9e472a !important;
+  background: rgba(158, 71, 42, 0.09) !important;
+  font-weight: 700 !important;
 }
 
 /* Rank Champion & Contenders */
 body:not(.dark) .rank-champion-stage {
-  background: linear-gradient(145deg, #ffffff 0%, #faf6ef 100%);
-  border: 1px solid rgba(24, 24, 27, 0.11);
-  box-shadow: 0 12px 32px rgba(24, 24, 27, 0.06);
+  background: linear-gradient(145deg, #ffffff 0%, #faf6ef 100%) !important;
+  border: 1px solid rgba(24, 24, 27, 0.11) !important;
+  box-shadow: 0 12px 32px rgba(24, 24, 27, 0.06) !important;
 }
 
 body:not(.dark) .champion-rank-pill,
 body:not(.dark) .champion-status-pill {
-  background: rgba(24, 24, 27, 0.06);
-  color: #27272a;
-  border-color: rgba(24, 24, 27, 0.12);
+  background: rgba(24, 24, 27, 0.07) !important;
+  color: #27272a !important;
+  border-color: rgba(24, 24, 27, 0.12) !important;
 }
 
 body:not(.dark) .champion-title,
 body:not(.dark) .contender-title {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .champion-author,
@@ -16502,89 +16515,102 @@ body:not(.dark) .contenders-hint,
 body:not(.dark) .contender-status,
 body:not(.dark) .contender-author,
 body:not(.dark) .contender-action-icon {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .champion-stat strong {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .champion-detail-btn {
-  background: #ffffff;
-  color: #18181b;
-  border-color: rgba(24, 24, 27, 0.18);
+  background: #ffffff !important;
+  color: #18181b !important;
+  border-color: rgba(24, 24, 27, 0.18) !important;
 }
 
 body:not(.dark) .rank-contenders-stack {
-  background: #ffffff;
-  border: 1px solid rgba(24, 24, 27, 0.1);
+  background: #ffffff !important;
+  border: 1px solid rgba(24, 24, 27, 0.1) !important;
 }
 
 body:not(.dark) .contender-card {
-  background: #faf9f6;
-  border-color: rgba(24, 24, 27, 0.08);
+  background: #faf9f6 !important;
+  border-color: rgba(24, 24, 27, 0.08) !important;
 }
 
 body:not(.dark) .contender-card:hover {
-  background: #fff7f0;
-  border-color: rgba(158, 71, 42, 0.35);
+  background: #fff7f0 !important;
+  border-color: rgba(158, 71, 42, 0.35) !important;
 }
 
 body:not(.dark) .contender-rank-badge {
-  color: #18181b;
-  background: rgba(24, 24, 27, 0.08);
+  color: #18181b !important;
+  background: rgba(24, 24, 27, 0.08) !important;
 }
 
 /* Catalog Book Cards */
 body:not(.dark) .book-card {
-  background: #ffffff;
-  border-color: rgba(24, 24, 27, 0.1);
-  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04);
+  background: #ffffff !important;
+  border-color: rgba(24, 24, 27, 0.1) !important;
+  box-shadow: 0 4px 16px rgba(24, 24, 27, 0.04) !important;
 }
 
 body:not(.dark) .book-card:hover {
-  border-color: rgba(158, 71, 42, 0.38);
-  box-shadow: 0 12px 26px rgba(24, 24, 27, 0.08);
+  border-color: rgba(158, 71, 42, 0.38) !important;
+  box-shadow: 0 12px 26px rgba(24, 24, 27, 0.08) !important;
 }
 
 body:not(.dark) .book-card h3,
 body:not(.dark) .book-card .book-title {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .book-card .book-author,
 body:not(.dark) .book-card .book-description,
 body:not(.dark) .book-card.is-editorial-lead .book-description {
-  color: #52525b;
+  color: #52525b !important;
+}
+
+body:not(.dark) .streak-badge,
+body:not(.dark) .streak-badge span,
+body:not(.dark) .reader-rank-badge {
+  background: rgba(158, 71, 42, 0.08) !important;
+  color: #9e472a !important;
+  border-color: rgba(158, 71, 42, 0.22) !important;
+}
+
+body:not(.dark) .streak-badge span {
+  background: transparent !important;
+  border: 0 !important;
 }
 
 /* Reader dialogs, TTS bar, comments & rank hub in light mode */
 body:not(.dark) .tts-audio-bar {
-  background: rgba(255, 255, 255, 0.96);
-  border-top: 1px solid rgba(24, 24, 27, 0.12);
-  color: #18181b;
-  box-shadow: 0 -6px 24px rgba(24, 24, 27, 0.08);
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-top: 1px solid rgba(24, 24, 27, 0.12) !important;
+  color: #18181b !important;
+  box-shadow: 0 -6px 24px rgba(24, 24, 27, 0.08) !important;
 }
 
 body:not(.dark) .tts-chapter-title,
 body:not(.dark) .tts-btn,
 body:not(.dark) .tts-btn-sub {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .tts-status {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .tts-select {
-  background: #f4f4f2;
-  color: #18181b;
-  border-color: rgba(24, 24, 27, 0.16);
+  background: #f4f4f2 !important;
+  color: #18181b !important;
+  border-color: rgba(24, 24, 27, 0.16) !important;
 }
 
 body:not(.dark) .tts-select option {
-  background: #ffffff;
-  color: #18181b;
+  background: #ffffff !important;
+  color: #18181b !important;
 }
 
 body:not(.dark) .sleep-timer-dialog,
@@ -16595,9 +16621,9 @@ body:not(.dark) .comments-drawer,
 body:not(.dark) .sponsor-dialog,
 body:not(.dark) .rank-school-dialog,
 body:not(.dark) .auth-dialog {
-  background: #ffffff;
-  color: #18181b;
-  border-color: rgba(24, 24, 27, 0.14);
+  background: #ffffff !important;
+  color: #18181b !important;
+  border-color: rgba(24, 24, 27, 0.14) !important;
 }
 
 body:not(.dark) .sleep-option-btn,
@@ -16609,9 +16635,9 @@ body:not(.dark) .comment-author-input,
 body:not(.dark) .comment-content-input,
 body:not(.dark) .nickname-input,
 body:not(.dark) .school-card {
-  background: #f6f5f1;
-  color: #18181b;
-  border-color: rgba(24, 24, 27, 0.14);
+  background: #f6f5f1 !important;
+  color: #18181b !important;
+  border-color: rgba(24, 24, 27, 0.14) !important;
 }
 
 body:not(.dark) .reader-report-header h3,
@@ -16630,7 +16656,7 @@ body:not(.dark) .podium-name,
 body:not(.dark) .lb-name,
 body:not(.dark) .my-standing-name-row strong,
 body:not(.dark) .quote-dialog-header h2 {
-  color: #18181b;
+  color: #18181b !important;
 }
 
 body:not(.dark) .sponsor-subhead,
@@ -16638,31 +16664,48 @@ body:not(.dark) .sponsor-policy-note,
 body:not(.dark) .school-card-path,
 body:not(.dark) .my-standing-info small,
 body:not(.dark) .instant-banner-text p {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .sponsor-slot-inner {
-  background: #faf9f6;
-  border-color: rgba(24, 24, 27, 0.12);
-  color: #18181b;
+  background: #faf9f6 !important;
+  border-color: rgba(24, 24, 27, 0.12) !important;
+  color: #18181b !important;
 }
 
 body:not(.dark) .rank-hub-tab,
 body:not(.dark) .leaderboard-pill {
-  color: #52525b;
+  color: #52525b !important;
 }
 
 body:not(.dark) .rank-hub-tab.active,
 body:not(.dark) .leaderboard-pill.active {
-  color: #9e472a;
-  background: rgba(158, 71, 42, 0.1);
+  color: #9e472a !important;
+  background: rgba(158, 71, 42, 0.1) !important;
 }
 
-body:not(.dark) .streak-badge,
-body:not(.dark) .reader-rank-badge {
-  background: rgba(24, 24, 27, 0.05);
-  color: #18181b;
-  border-color: rgba(24, 24, 27, 0.12);
+body:not(.dark) .crawler-error-msg {
+  color: #b91c1c !important;
+}
+
+/* Compact sidebar fit so all 9 Admin links fit without vertical clipping */
+.admin-sidebar-brand {
+  padding: 0.85rem 1rem;
+}
+
+.admin-sidebar-nav {
+  padding: 0.5rem 0.65rem;
+  gap: 0.55rem;
+}
+
+.admin-sidebar-nav .admin-nav-item {
+  padding: 0.44rem 0.7rem;
+  font-size: 0.84rem;
+}
+
+.admin-sidebar-footer {
+  padding: 0.65rem 0.75rem 0.75rem;
+  gap: 0.5rem;
 }
 
 /* ---------- 2. ADMIN CONSOLE COMPLETE LIGHT THEME ---------- */
