@@ -1057,7 +1057,7 @@ function isValidLibraryBook(book) {
 function applyLibrarySiteSettings() {
   const name = BRAND_NAME;
   const tagline = libraryState.site.tagline || "Thư viện truyện dịch cá nhân";
-  const email = libraryState.site.contactEmail || "rynx0203@gmail.com";
+  const email = libraryState.site.contactEmail || "support@tram-chu.online";
   els.libraryName.textContent = name;
   els.libraryTagline.textContent = tagline;
   els.contactEmail.textContent = email;
