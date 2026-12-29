@@ -189,14 +189,12 @@ const els = {
   usersPanel: document.getElementById("adminUsersPanel"),
   usersRefresh: document.getElementById("adminUsersRefresh"),
   usersSearch: document.getElementById("adminUsersSearch"),
-  usersSchoolFilter: document.getElementById("adminUsersSchoolFilter"),
   usersTbody: document.getElementById("adminUsersTbody"),
   usersEmpty: document.getElementById("adminUsersEmpty"),
   usersLoading: document.getElementById("adminUsersLoading"),
   statTotalUsers: document.getElementById("statTotalUsers"),
   statActive7Days: document.getElementById("statActive7Days"),
   statTotalReadChapters: document.getElementById("statTotalReadChapters"),
-  statTotalUserExp: document.getElementById("statTotalUserExp"),
   communityTab: document.getElementById("adminCommunityTab"),
   communityPanel: document.getElementById("adminCommunityPanel"),
   communityRefresh: document.getElementById("adminCommunityRefresh"),
@@ -561,7 +559,6 @@ export function mountAdmin(options = {}) {
     els.statsRefresh?.addEventListener("click", loadAnalytics);
     els.usersRefresh?.addEventListener("click", loadAdminUsers);
     els.usersSearch?.addEventListener("input", filterAdminUsers);
-    els.usersSchoolFilter?.addEventListener("change", filterAdminUsers);
     els.crawlerRefresh?.addEventListener("click", loadCrawlerConfig);
     els.crawlerSearchBtn?.addEventListener("click", searchCrawlerBooks);
     els.crawlerSearchQuery?.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); searchCrawlerBooks(); } });
@@ -1817,7 +1814,7 @@ function renderTranslateStatus(status = {}) {
   }
   if (els.transDailyScannedTbody) {
     if (!scannedList.length) {
-      els.transDailyScannedTbody.innerHTML = '<tr><td colspan="6" class="stats-empty">Chưa có dữ liệu quét trong phiên hôm nay.</td></tr>';
+      els.transDailyScannedTbody.innerHTML = '<tr><td colspan="4" class="stats-empty">Chưa có dữ liệu quét trong phiên hôm nay.</td></tr>';
     } else {
       els.transDailyScannedTbody.innerHTML = "";
       scannedList.forEach((b) => {
@@ -3007,7 +3004,6 @@ async function loadAdminUsers() {
     if (els.statTotalUsers) els.statTotalUsers.textContent = String(data.totalUsers || 0);
     if (els.statActive7Days) els.statActive7Days.textContent = String(data.active7Days || 0);
     if (els.statTotalReadChapters) els.statTotalReadChapters.textContent = Number(data.totalChaptersRead || 0).toLocaleString("vi-VN");
-    if (els.statTotalUserExp) els.statTotalUserExp.textContent = `${Number(data.totalExp || 0).toLocaleString("vi-VN")} EXP`;
     
     renderAdminUsers(adminUsersData);
   } catch (error) {
@@ -3019,11 +3015,8 @@ async function loadAdminUsers() {
 
 function filterAdminUsers() {
   const query = String(els.usersSearch?.value || "").toLowerCase().trim();
-  const school = els.usersSchoolFilter?.value || "all";
 
   const filtered = adminUsersData.filter((user) => {
-    const matchSchool = school === "all" || user.school === school;
-    if (!matchSchool) return false;
     if (!query) return true;
 
     const name = String(user.displayName || "").toLowerCase();
@@ -3046,23 +3039,16 @@ function renderAdminUsers(users) {
   }
   if (els.usersEmpty) els.usersEmpty.hidden = true;
 
-  const schoolIcons = {
-    cultivation: "Tu Tiên",
-    scholarly: "Khoa Bảng",
-    modern: "Hiện Đại"
-  };
-
   els.usersTbody.innerHTML = users.map((user) => {
     const initial = (user.displayName || user.email || "?").charAt(0).toUpperCase();
     const avatarHtml = user.avatarUrl
       ? `<img class="user-avatar-img" src="${escapeHtml(user.avatarUrl)}" alt="" loading="lazy">`
       : `<span class="user-avatar-initial">${escapeHtml(initial)}</span>`;
 
-    const schoolLabel = schoolIcons[user.school] || "Tu Tiên";
     const lastActiveFormatted = user.lastActiveAt ? formatRelativeTime(user.lastActiveAt) : "Chưa rõ";
     const joinedFormatted = user.createdAt ? new Date(user.createdAt).toLocaleDateString("vi-VN") : "—";
     const googleBadge = !user.isGuest
-      ? `<span class="user-auth-badge google" title="Đã liên kết tài khoản Google">✓ Google Auth</span>`
+      ? `<span class="user-auth-badge google" title="Đã liên kết tài khoản Google">Google</span>`
       : `<span class="user-auth-badge guest" title="Chưa liên kết tài khoản">Ẩn danh</span>`;
 
     return `
@@ -3076,16 +3062,6 @@ function renderAdminUsers(users) {
               <span class="user-id-text">${escapeHtml(user.id.slice(0, 13))}...</span>
             </div>
           </div>
-        </td>
-        <td>
-          <div class="user-rank-cell">
-            <span class="reader-rank-badge ${escapeHtml(user.badgeClass)}">[${escapeHtml(user.levelTitle)}]</span>
-            <small class="user-school-tag">${schoolLabel}</small>
-          </div>
-        </td>
-        <td>
-          <strong class="user-exp-val">${Number(user.exp || 0).toLocaleString("vi-VN")}</strong>
-          <small class="user-exp-unit">EXP</small>
         </td>
         <td>
           <strong class="user-chapters-val">${Number(user.chaptersRead || 0).toLocaleString("vi-VN")}</strong>

@@ -55,22 +55,6 @@ const { createTTS } = require("./tts.js");
 const { selectTranslationRanking, translationProgress } = require("./book-ranking.js");
 const { drawQRCodeToCanvas } = require("./qr-generator.js");
 const {
-  getReaderProfile,
-  addReaderExp,
-  setRankSchool,
-  getRankSchools,
-  calculateRank,
-  getReaderId,
-  getReaderNickname,
-  setReaderNickname,
-  getStoredChaptersRead,
-  incrementChaptersRead,
-  fetchLeaderboard,
-  syncReaderLeaderboard,
-  safeRankBadgeClass,
-  safeAvatarUrl
-} = require("./reader-rank.js");
-const {
   fetchChapterComments,
   postComment,
   clearCommentsCache
@@ -431,7 +415,6 @@ initCommentsController();
 initStreakTracker();
 initSponsorController();
 initDmcaController();
-initReaderRankController();
 initSecurityGuards();
 registerServiceWorker();
 initTTSController();
@@ -2944,20 +2927,6 @@ function goToChapter(index) {
 
   scrollReaderToChapterStart();
 
-  if (getAuthUser()) {
-    const expResult = addReaderExp(5, "read_chapter");
-    incrementChaptersRead();
-    syncReaderLeaderboard({
-      supabaseUrl: SUPABASE_URL,
-      supabaseKey: SUPABASE_ANON_KEY,
-      accessToken: authClient?.getSession()?.accessToken || "",
-      user: getAuthUser()
-    }).catch(() => {});
-    if (expResult.leveledUp) {
-      showToast(`Chúc mừng! Đột phá cảnh giới: ${expResult.title}!`, 4000);
-    }
-    updateRankBadgeUI();
-  }
 
   saveProgressSoon();
   const cdnPromise = state.mode === "cdn" ? loadCdnChapter(state.currentIndex) : loadCachedTranslation();
@@ -3823,8 +3792,8 @@ async function refreshQuoteCard() {
   const bookTitle = state.title || libraryState.detailBook?.title || "Trạm Chữ";
   const author = libraryState.detailBook?.author || "";
   const chapterTitle = displayChapterTitle(state.currentIndex);
-  const profile = getReaderProfile();
-  const nickname = getReaderNickname();
+  const authUser = getAuthUser();
+  const nickname = authUser?.fullName || authUser?.email?.split("@")[0] || "";
   const bookId = state.mode === "cdn" ? bookIdFromState() : state.bookId;
   const chNum = state.currentIndex + 1;
   const shareUrl = bookId ? `${window.location.origin}/?book=${encodeURIComponent(bookId)}&ch=${chNum}` : window.location.origin;
@@ -3836,7 +3805,7 @@ async function refreshQuoteCard() {
     author,
     chapterTitle,
     readerNickname: nickname,
-    readerRankTitle: profile.title,
+    readerRankTitle: "",
     theme: currentQuoteTheme,
     format: currentQuoteFormat,
     shareUrl
@@ -3947,9 +3916,6 @@ function initCommentsController() {
     const bookId = state.mode === "cdn" ? bookIdFromState() : state.bookId;
     const chIdx = state.currentIndex;
     const parIdx = activeCommentParagraphIndex;
-    const profile = getReaderProfile();
-    const authorWithRank = `[${profile.title}] ${author}`;
-
     try {
       if (els.commentSubmitBtn) els.commentSubmitBtn.disabled = true;
       await postComment({
@@ -3959,19 +3925,13 @@ function initCommentsController() {
         bookId,
         chapterIndex: chIdx,
         paragraphIndex: parIdx,
-        authorName: authorWithRank,
+        authorName: author,
         content
       });
 
       if (els.commentContentInput) els.commentContentInput.value = "";
       localStorage.setItem("epubTranslator.commentAuthor", author);
-      
-      const expResult = addReaderExp(20, "comment");
-      if (expResult.leveledUp) {
-        showToast(`Chúc mừng! Bạn đã thăng cấp: ${expResult.title}!`, 4000);
-      }
-      updateRankBadgeUI();
-      showToast("✓ Đã đăng bình luận (+20 EXP)");
+      showToast("Đã đăng bình luận");
 
       await renderCommentsListForParagraph(bookId, chIdx, parIdx);
       await updateParagraphCommentBadge(parIdx);
@@ -3994,7 +3954,6 @@ async function openCommentsDrawer(parIndex, parText) {
   if (els.commentsDrawerTitle) els.commentsDrawerTitle.textContent = `Đoạn ${parIndex + 1}`;
   if (els.commentsSnippet) els.commentsSnippet.textContent = `"${parText.slice(0, 100)}${parText.length > 100 ? "..." : ""}"`;
 
-  updateRankBadgeUI();
   els.commentsDrawer.hidden = false;
   if (els.commentsOverlay) els.commentsOverlay.hidden = false;
 
@@ -4030,15 +3989,8 @@ async function renderCommentsListForParagraph(bookId, chIdx, parIdx) {
     const timeStr = c.created_at ? new Date(c.created_at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "";
     
     const rawName = String(c.author_name || "Độc giả");
-    const rankMatch = rawName.match(/^\[(.*?)\]\s*(.*)$/);
-    let authorDisplay = "";
-    if (rankMatch) {
-      const badgeTitle = escapeHtml(rankMatch[1]);
-      const cleanName = escapeHtml(rankMatch[2] || "Độc giả");
-      authorDisplay = `<span class="comment-rank-badge rank-4">[${badgeTitle}]</span><span class="comment-author-name">${cleanName}</span>`;
-    } else {
-      authorDisplay = `<span class="comment-author-name">${escapeHtml(rawName)}</span>`;
-    }
+    const cleanName = rawName.replace(/^\[.*?\]\s*/, "").trim() || "Độc giả";
+    const authorDisplay = `<span class="comment-author-name">${escapeHtml(cleanName)}</span>`;
 
     item.innerHTML = `
       <div class="comment-header">
@@ -4122,7 +4074,6 @@ function initStreakTracker() {
       streak += 1;
       localStorage.setItem(STREAK_KEY, String(streak));
       localStorage.setItem(STREAK_DATE_KEY, today);
-      addReaderExp(50, "streak");
     } else if (diffDays > 1) {
       streak = 1;
       localStorage.setItem(STREAK_KEY, "1");
@@ -4131,14 +4082,12 @@ function initStreakTracker() {
   } else {
     localStorage.setItem(STREAK_KEY, "1");
     localStorage.setItem(STREAK_DATE_KEY, today);
-    addReaderExp(50, "streak_first");
   }
 
   if (els.streakBadge && els.streakDays) {
     els.streakBadge.hidden = false;
     els.streakDays.textContent = `${streak} ngày`;
   }
-  updateRankBadgeUI();
 }
 
 function initSponsorController() {
@@ -4185,281 +4134,6 @@ function initDmcaController() {
   els.dmcaCloseBtn?.addEventListener("click", closeDmca);
   els.dmcaModal?.addEventListener("click", (e) => {
     if (e.target === els.dmcaModal) closeDmca();
-  });
-}
-
-function updateRankBadgeUI() {
-  const profile = getReaderProfile();
-  const nickname = getReaderNickname();
-  const myNickname = nickname || getAuthUser()?.user_metadata?.full_name || getAuthUser()?.fullName || getAuthUser()?.email?.split("@")[0] || "Ẩn danh đạo hữu";
-
-  // Topbar badge
-  if (els.rankBadgeIcon) els.rankBadgeIcon.textContent = profile.schoolIcon;
-  if (els.rankBadgeTitle) els.rankBadgeTitle.textContent = profile.title;
-  if (els.readerRankBadge) {
-    els.readerRankBadge.className = `reader-rank-badge ${profile.badgeClass}`;
-  }
-
-  // Reader topbar badge
-  if (els.readerTopRankIcon) els.readerTopRankIcon.textContent = profile.schoolIcon;
-  if (els.readerTopRankTitle) els.readerTopRankTitle.textContent = profile.title;
-  if (els.readerTopRankBtn) {
-    els.readerTopRankBtn.className = `tool-button reader-top-rank-btn ${profile.badgeClass}`;
-  }
-
-  // Comment drawer trigger
-  if (els.commentRankIcon) els.commentRankIcon.textContent = profile.schoolIcon;
-  if (els.commentRankText) els.commentRankText.textContent = profile.title;
-
-  // Dialog current card
-  if (els.rankModalIcon) els.rankModalIcon.textContent = profile.schoolIcon;
-  if (els.rankModalIconProfile) els.rankModalIconProfile.textContent = profile.schoolIcon;
-  if (els.rankModalSchool) els.rankModalSchool.textContent = profile.schoolName;
-  if (els.rankModalTitle) els.rankModalTitle.textContent = `${profile.title} (Cấp ${profile.levelNumber})`;
-  if (els.rankModalTotalExp) els.rankModalTotalExp.textContent = `${profile.exp.toLocaleString("vi-VN")} EXP`;
-  if (els.rankModalProgressFill) els.rankModalProgressFill.style.width = `${profile.progressPct}%`;
-  if (els.rankModalProgressLabel) {
-    els.rankModalProgressLabel.textContent = profile.nextMinExp
-      ? `${profile.exp.toLocaleString("vi-VN")} / ${profile.nextMinExp.toLocaleString("vi-VN")} EXP để đột phá`
-      : "Đã đạt cảnh giới tối cao";
-  }
-  if (els.rankModalNextTitle) {
-    els.rankModalNextTitle.textContent = profile.nextTitle ? `Cảnh giới kế: ${profile.nextTitle}` : "Đỉnh phong tuyệt đối";
-  }
-
-  // Nickname input in dialog
-  if (els.readerNicknameInput) {
-    els.readerNicknameInput.value = nickname;
-  }
-
-  // User standing footer in dialog
-  if (els.myStandingName) els.myStandingName.textContent = myNickname;
-  if (els.myStandingBadge) {
-    els.myStandingBadge.textContent = `[${profile.title}]`;
-    els.myStandingBadge.className = `reader-rank-badge ${profile.badgeClass}`;
-  }
-  if (els.myStandingIcon) els.myStandingIcon.textContent = profile.schoolIcon;
-  const chaptersRead = getStoredChaptersRead();
-  if (els.myStandingMeta) {
-    els.myStandingMeta.textContent = `${profile.exp.toLocaleString("vi-VN")} Tu Vi, ${chaptersRead} chương`;
-  }
-
-  // Highlight active school card in dialog
-  if (els.schoolCardsGrid) {
-    els.schoolCardsGrid.querySelectorAll(".school-card").forEach((card) => {
-      const isCurrent = card.dataset.school === profile.school;
-      card.classList.toggle("is-active", isCurrent);
-    });
-  }
-}
-
-let currentLeaderboardSchool = "all";
-let activeRankHubTab = "profile";
-
-function switchRankHubTab(tabName) {
-  activeRankHubTab = tabName;
-  const isLeaderboard = tabName === "leaderboard";
-
-  if (els.rankTabLeaderboard) {
-    els.rankTabLeaderboard.classList.toggle("active", isLeaderboard);
-    els.rankTabLeaderboard.setAttribute("aria-selected", String(isLeaderboard));
-  }
-  if (els.rankTabProfile) {
-    els.rankTabProfile.classList.toggle("active", !isLeaderboard);
-    els.rankTabProfile.setAttribute("aria-selected", String(!isLeaderboard));
-  }
-
-  if (els.rankPanelLeaderboard) els.rankPanelLeaderboard.hidden = !isLeaderboard;
-  if (els.rankPanelProfile) els.rankPanelProfile.hidden = isLeaderboard;
-
-  if (isLeaderboard) {
-    renderLeaderboardData(currentLeaderboardSchool);
-  } else {
-    updateRankBadgeUI();
-  }
-}
-
-async function renderLeaderboardData(school = "all") {
-  currentLeaderboardSchool = school;
-
-  if (els.rankPanelLeaderboard) {
-    els.rankPanelLeaderboard.querySelectorAll(".leaderboard-pill").forEach((pill) => {
-      pill.classList.toggle("active", pill.dataset.school === school);
-    });
-  }
-
-  const profile = getReaderProfile();
-  const myUid = getAuthUser()?.id || getReaderId();
-  const myExp = profile.exp;
-  const nickname = getReaderNickname();
-  const myNickname = nickname || getAuthUser()?.user_metadata?.full_name || getAuthUser()?.fullName || getAuthUser()?.email?.split("@")[0] || "Ẩn danh đạo hữu";
-
-  // Render bottom user standing
-  if (els.myStandingName) els.myStandingName.textContent = myNickname;
-  if (els.myStandingBadge) {
-    els.myStandingBadge.textContent = `[${profile.title}]`;
-    els.myStandingBadge.className = `reader-rank-badge ${profile.badgeClass}`;
-  }
-  if (els.myStandingIcon) els.myStandingIcon.textContent = profile.schoolIcon;
-  const chaptersRead = getStoredChaptersRead();
-  if (els.myStandingMeta) {
-    els.myStandingMeta.textContent = `${myExp.toLocaleString("vi-VN")} Tu Vi, ${chaptersRead} chương`;
-  }
-  if (els.readerNicknameInput) els.readerNicknameInput.value = nickname;
-
-  const items = await fetchLeaderboard({
-    supabaseUrl: SUPABASE_URL,
-    supabaseKey: SUPABASE_ANON_KEY,
-    school,
-    limit: 20
-  });
-
-  const myIdx = items.findIndex((item) => item.id === myUid);
-  const rankStr = myIdx >= 0 ? `#${myIdx + 1}` : items.length > 0 ? `> #${items.length}` : "#1";
-  if (els.myStandingRankNumber) els.myStandingRankNumber.textContent = rankStr;
-
-  // Render Podium (Top 3)
-  if (els.leaderboardPodium) {
-    els.leaderboardPodium.innerHTML = "";
-    if (items.length > 0) {
-      const top3 = items.slice(0, 3);
-      const podiumSlots = [
-        { rank: 2, medal: "🥈", cls: "podium-rank-2", item: top3[1] },
-        { rank: 1, medal: "🥇", cls: "podium-rank-1", item: top3[0] },
-        { rank: 3, medal: "🥉", cls: "podium-rank-3", item: top3[2] }
-      ];
-
-      podiumSlots.forEach(({ rank, medal, cls, item }) => {
-        if (!item) return;
-        const slot = document.createElement("div");
-        slot.className = `podium-slot ${cls}`;
-        const avatarLetter = escapeHtml((item.display_name || "Đ")[0].toUpperCase());
-        const avatarUrl = safeAvatarUrl(item.avatar_url);
-        const badgeClass = safeRankBadgeClass(item.badge_class);
-        slot.innerHTML = `
-          <span class="podium-medal">${medal}</span>
-          <div class="podium-avatar">
-            ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;">` : `<span>${avatarLetter}</span>`}
-          </div>
-          <strong class="podium-name">${escapeHtml(item.display_name || "Ẩn danh")}</strong>
-          <span class="reader-rank-badge ${badgeClass} podium-badge">[${escapeHtml(item.level_title || 'Phàm Nhân')}]</span>
-          <span class="podium-exp">${Number(item.exp || 0).toLocaleString("vi-VN")} Tu Vi</span>
-          <small class="podium-chapters">${Number(item.chapters_read || 0)} chương</small>
-        `;
-        els.leaderboardPodium.appendChild(slot);
-      });
-    }
-  }
-
-  // Render Top 4-20 List
-  if (els.leaderboardList) {
-    els.leaderboardList.innerHTML = "";
-    const rest = items.slice(3);
-    if (els.leaderboardEmpty) els.leaderboardEmpty.hidden = items.length > 0;
-
-    rest.forEach((item, idx) => {
-      const rank = idx + 4;
-      const li = document.createElement("li");
-      li.className = `leaderboard-item ${item.id === myUid ? 'is-me' : ''}`;
-      const avatarLetter = escapeHtml((item.display_name || "Đ")[0].toUpperCase());
-      const avatarUrl = safeAvatarUrl(item.avatar_url);
-      const badgeClass = safeRankBadgeClass(item.badge_class);
-      li.innerHTML = `
-        <span class="lb-rank">#${rank}</span>
-        <div class="lb-avatar">
-          ${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : `<span>${avatarLetter}</span>`}
-        </div>
-        <div class="lb-info">
-          <div class="lb-name-row">
-            <strong class="lb-name">${escapeHtml(item.display_name || "Ẩn danh")}</strong>
-            <span class="reader-rank-badge ${badgeClass}">[${escapeHtml(item.level_title || 'Phàm Nhân')}]</span>
-          </div>
-          <small class="lb-meta">${Number(item.chapters_read || 0)} chương đã luyện</small>
-        </div>
-        <div class="lb-score">
-          <strong class="lb-exp">${Number(item.exp || 0).toLocaleString("vi-VN")}</strong>
-          <small class="lb-chapters">Tu Vi</small>
-        </div>
-      `;
-      els.leaderboardList.appendChild(li);
-    });
-  }
-}
-
-function initReaderRankController() {
-  updateRankBadgeUI();
-
-  function openRankModal(defaultTab = "profile") {
-    updateRankBadgeUI();
-    switchRankHubTab(defaultTab);
-    els.rankSchoolDialog?.showModal();
-    syncReaderRank(false).catch(() => {});
-  }
-
-  function closeRankModal() {
-    els.rankSchoolDialog?.close();
-  }
-
-  els.readerRankBadge?.addEventListener("click", () => openRankModal("profile"));
-  els.readerTopRankBtn?.addEventListener("click", () => openRankModal("profile"));
-  els.commentRankTriggerBtn?.addEventListener("click", () => openRankModal("profile"));
-  els.rankSchoolClose?.addEventListener("click", closeRankModal);
-  els.rankSchoolDialog?.addEventListener("click", (e) => {
-    if (e.target === els.rankSchoolDialog) closeRankModal();
-  });
-
-  els.rankTabLeaderboard?.addEventListener("click", () => switchRankHubTab("leaderboard"));
-  els.rankTabProfile?.addEventListener("click", () => switchRankHubTab("profile"));
-
-  els.myStandingEditNameBtn?.addEventListener("click", () => {
-    switchRankHubTab("profile");
-    setTimeout(() => {
-      els.readerNicknameInput?.focus();
-      els.readerNicknameInput?.select();
-    }, 150);
-  });
-
-  async function handleSaveNickname() {
-    const raw = els.readerNicknameInput?.value || "";
-    const clean = setReaderNickname(raw);
-    if (els.commentAuthorInput) els.commentAuthorInput.value = clean;
-    updateRankBadgeUI();
-    showToast(clean ? `✓ Đã lưu đạo hiệu: ${clean}` : "✓ Đã đặt lại đạo hiệu mặc định", 2500);
-    await syncReaderRank(true);
-  }
-
-  els.saveNicknameBtn?.addEventListener("click", handleSaveNickname);
-  els.readerNicknameInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleSaveNickname();
-    }
-  });
-
-  els.rankPanelLeaderboard?.addEventListener("click", (e) => {
-    const pill = e.target.closest(".leaderboard-pill");
-    if (!pill || !pill.dataset.school) return;
-    renderLeaderboardData(pill.dataset.school);
-  });
-
-  els.schoolCardsGrid?.addEventListener("click", async (e) => {
-    const card = e.target.closest(".school-card");
-    if (!card || !card.dataset.school) return;
-    const schoolId = card.dataset.school;
-    const newProfile = setRankSchool(schoolId);
-    updateRankBadgeUI();
-    showToast(`✓ Đã chuyển sang ${newProfile.schoolName}: [${newProfile.title}]`, 3000);
-    await syncReaderRank(true);
-  });
-}
-
-function syncReaderRank(force = false) {
-  return syncReaderLeaderboard({
-    supabaseUrl: SUPABASE_URL,
-    supabaseKey: SUPABASE_ANON_KEY,
-    accessToken: authClient?.getSession()?.accessToken || "",
-    user: getAuthUser(),
-    force
   });
 }
 

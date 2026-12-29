@@ -111,10 +111,6 @@
             <span class="streak-flame" aria-hidden="true">Chuỗi</span>
             <span id="streakDays">1 ngày</span>
           </div>
-          <button id="readerRankBadge" class="reader-rank-badge rank-1" type="button" title="Cảnh giới tu vi" hidden>
-            <span id="rankBadgeIcon" aria-hidden="true"></span>
-            <span id="rankBadgeTitle">Phàm Nhân</span>
-          </button>
           <button id="accountOpen" class="icon-button account-button" type="button" aria-label="Đăng nhập" title="Đăng nhập">
             <span id="accountIcon" class="account-glyph"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></span>
             <span id="accountInitial" class="account-initial" aria-hidden="true" hidden></span>
@@ -656,7 +652,7 @@
       </div>
 
       <div id="authGuest" class="auth-guest">
-        <p class="auth-intro">Bạn có thể đọc truyện không cần tài khoản. Đăng nhập Google để lưu tủ truyện, đồng bộ tiến độ và tích lũy cảnh giới trên mọi thiết bị.</p>
+        <p class="auth-intro">Bạn có thể đọc truyện không cần tài khoản. Đăng nhập Google để lưu tủ truyện và đồng bộ tiến độ đọc trên mọi thiết bị.</p>
         <button id="authGoogleBtn" class="google-login-btn" type="button">
           <svg class="google-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -1436,7 +1432,7 @@
 
       <section id="adminUsersPanel" class="admin-users-panel" hidden aria-labelledby="adminUsersTitle">
         <div class="crawler-overview">
-          <div><p class="eyebrow">Quản lý Thành viên &amp; Tu Vi</p><h3 id="adminUsersTitle">Danh Sách Người Dùng &amp; Đạo Hữu</h3></div>
+          <div><p class="eyebrow">Thành viên</p><h3 id="adminUsersTitle">Danh sách người dùng</h3></div>
           <div class="admin-users-actions">
             <button id="adminUsersRefresh" class="secondary-action" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v6h-6M4 18v-6h6"></path><path d="M18.49 9A7 7 0 0 0 5.64 6.64L4 9M20 15l-1.64 2.36A7 7 0 0 1 5.51 15"></path></svg>Làm mới</button>
           </div>
@@ -1446,7 +1442,7 @@
           <div class="stat-card">
             <span class="stat-label">Tổng người dùng</span>
             <strong id="statTotalUsers" class="stat-value">0</strong>
-            <small class="stat-sub">Google Auth &amp; Ẩn danh</small>
+            <small class="stat-sub">Google Auth và Ẩn danh</small>
           </div>
           <div class="stat-card">
             <span class="stat-label">Hoạt động 7 ngày qua</span>
@@ -1458,11 +1454,6 @@
             <strong id="statTotalReadChapters" class="stat-value">0</strong>
             <small class="stat-sub">Toàn bộ độc giả</small>
           </div>
-          <div class="stat-card">
-            <span class="stat-label">Tổng Tu Vi tích lũy</span>
-            <strong id="statTotalUserExp" class="stat-value">0 EXP</strong>
-            <small class="stat-sub">Điểm đột phá cảnh giới</small>
-          </div>
         </div>
 
         <div class="users-filter-bar">
@@ -1470,12 +1461,6 @@
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
             <input id="adminUsersSearch" type="search" placeholder="Tìm theo tên, email hoặc ID...">
           </label>
-          <select id="adminUsersSchoolFilter" aria-label="Lọc theo trường phái" class="users-school-select" title="Lọc theo trường phái">
-            <option value="all">Tất cả trường phái</option>
-            <option value="cultivation">Tu Tiên Cảnh Giới</option>
-            <option value="scholarly">Khoa Bảng Học Thức</option>
-            <option value="modern">Cày Truyện Hiện Đại</option>
-          </select>
         </div>
 
         <div class="users-table-wrap">
@@ -1483,8 +1468,6 @@
             <thead>
               <tr>
                 <th>Người dùng</th>
-                <th>Cảnh giới / Trường phái</th>
-                <th>Tu Vi (EXP)</th>
                 <th>Chương đã đọc</th>
                 <th>Tủ truyện</th>
                 <th>Hoạt động gần nhất</th>
@@ -1834,10 +1817,6 @@
                           </button>
                           <label class="auto-scroll-speed-wrap"><span class="sr-only">Tốc độ cuộn</span><select id="autoScrollSpeed" class="auto-scroll-speed-select" title="Tốc độ cuộn"><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>
                         </div>
-                        <button id="readerTopRankBtn" class="tool-button reader-top-rank-btn" type="button" aria-label="Cảnh giới độc giả" title="Cảnh giới độc giả (Nhấp để xem & đổi trường phái)">
-                          <span id="readerTopRankIcon" aria-hidden="true"></span>
-                          <span id="readerTopRankTitle">Phàm Nhân</span>
-                        </button>
                         <button id="crossDeviceQrBtn" class="tool-button qr-device-button" type="button" aria-label="Đọc trên điện thoại" title="Chuyển sang đọc trên điện thoại (Quét QR)">
                           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3m5-5v5m-9-9h1m4 0h1m-5 4h5"></path></svg>
                           <span>Mã QR</span>
@@ -2167,10 +2146,6 @@
       <form id="commentForm" class="comment-form">
         <div class="comment-author-bar">
           <input type="text" id="commentAuthorInput" class="comment-author-input" aria-label="Tên hiển thị" placeholder="Tên hiển thị" maxlength="24" value="Độc giả">
-          <button type="button" id="commentRankTriggerBtn" class="comment-rank-trigger" title="Xem & đổi trường phái cảnh giới">
-            <span id="commentRankIcon" aria-hidden="true"></span>
-            <span id="commentRankText">Phàm Nhân</span>
-          </button>
         </div>
         <div class="comment-input-wrap">
           <input type="text" id="commentContentInput" class="comment-content-input" aria-label="Nội dung bình luận" placeholder="Viết cảm nghĩ (Enter để gửi)..." maxlength="280" required>
@@ -2330,167 +2305,6 @@
               <p><strong>✈️ Telegram hỗ trợ nhanh:</strong> <a href="https://t.me/Anonymous_ftsp" target="_blank" rel="noopener noreferrer">@Anonymous_ftsp</a></p>
             </div>
             <p>Thông báo hợp lệ bao gồm: (1) Tên tác phẩm, (2) Bằng chứng quyền sở hữu hợp pháp, (3) Đường dẫn (URL) cần gỡ bỏ. Ban quản trị cam kết sẽ <strong>khóa truy cập và gỡ bỏ hoàn toàn nội dung trong vòng 24 - 48 giờ làm việc</strong>.</p>
-          </div>
-        </div>
-      </div>
-    </dialog>
-
-    <!-- Reader Rank & Leaderboard Hub Dialog -->
-    <dialog id="rankSchoolDialog" class="rank-school-dialog" aria-labelledby="rankSchoolTitle">
-      <div class="rank-hub-card">
-        <!-- Header -->
-        <header class="rank-hub-header">
-          <div class="rank-hub-title-group">
-            <span class="rank-hub-icon" id="rankModalIcon">🔮</span>
-            <div>
-              <h3 id="rankSchoolTitle">Trung Tâm Tu Vi & Phong Thần</h3>
-              <p class="rank-hub-subtitle">Vinh danh đạo hữu & tu luyện cảnh giới</p>
-            </div>
-          </div>
-          <button id="rankSchoolClose" class="icon-button" type="button" aria-label="Đóng" title="Đóng">
-            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"></path></svg>
-          </button>
-        </header>
-
-        <!-- Main 2 Tabs: Bảng Phong Thần | Tu Vi Của Bạn -->
-        <div class="rank-hub-tabs" role="tablist">
-          <button id="rankTabLeaderboard" class="rank-hub-tab active" type="button" role="tab" aria-selected="true">
-            <span>🏆 Bảng Phong Thần</span>
-          </button>
-          <button id="rankTabProfile" class="rank-hub-tab" type="button" role="tab" aria-selected="false">
-            <span>Tu Vi &amp; Trường Phái</span>
-          </button>
-        </div>
-
-        <!-- Panel 1: Bảng Phong Thần -->
-        <div id="rankPanelLeaderboard" class="rank-hub-panel">
-          <!-- School Filter Pills -->
-          <div class="leaderboard-filter-pills" role="tablist">
-            <button class="leaderboard-pill active" type="button" data-school="all">Tất cả</button>
-            <button class="leaderboard-pill" type="button" data-school="cultivation">Tu Tiên</button>
-            <button class="leaderboard-pill" type="button" data-school="scholarly">Khoa Bảng</button>
-            <button class="leaderboard-pill" type="button" data-school="modern">Hiện Đại</button>
-          </div>
-
-          <!-- Top 3 Podium -->
-          <div id="leaderboardPodium" class="leaderboard-podium">
-            <!-- Dynamic Podium -->
-          </div>
-
-          <!-- Top 4-20 List -->
-          <div class="leaderboard-list-wrap">
-            <ul id="leaderboardList" class="leaderboard-list">
-              <!-- Dynamic List -->
-            </ul>
-            <div id="leaderboardEmpty" class="leaderboard-empty" hidden>
-              <p>Chưa có dữ liệu phong thần. Hãy là đạo hữu đầu tiên tích lũy tu vi!</p>
-            </div>
-          </div>
-
-          <!-- My Standing Footer -->
-          <div class="leaderboard-my-standing">
-            <div class="my-standing-info">
-              <div class="my-standing-avatar">
-                <span id="myStandingIcon" aria-hidden="true"></span>
-              </div>
-              <div class="my-standing-text">
-                <div class="my-standing-name-row">
-                  <strong id="myStandingName">Đạo hữu</strong>
-                  <span id="myStandingBadge" class="reader-rank-badge rank-1">[Phàm Nhân]</span>
-                  <button id="myStandingEditNameBtn" class="my-standing-edit-btn" type="button" title="Đổi đạo hiệu">Đổi tên</button>
-                </div>
-                <small id="myStandingMeta">Hạng #— / 0 Tu Vi / 0 chương</small>
-              </div>
-            </div>
-            <div class="my-standing-rank">
-              <span class="my-standing-label">Vị trí của bạn</span>
-              <strong id="myStandingRankNumber">#—</strong>
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel 2: Tu Vi & Trường Phái Của Bạn -->
-        <div id="rankPanelProfile" class="rank-hub-panel" hidden>
-          <div class="rank-profile-body">
-            <!-- Current Rank Card -->
-            <div class="current-rank-card" id="currentRankCard">
-              <div class="current-rank-header">
-                <span class="current-rank-icon" id="rankModalIconProfile" aria-hidden="true"></span>
-                <div class="current-rank-info">
-                  <span class="current-rank-school" id="rankModalSchool">Trường phái Tu Tiên</span>
-                  <h4 class="current-rank-title" id="rankModalTitle">Phàm Nhân (Cấp 1)</h4>
-                </div>
-                <span class="current-rank-exp" id="rankModalTotalExp">0 EXP</span>
-              </div>
-              <div class="current-rank-progress-wrap">
-                <div class="current-rank-bar">
-                  <div class="current-rank-fill" id="rankModalProgressFill" style="width: 0%;"></div>
-                </div>
-                <div class="current-rank-sub">
-                  <span id="rankModalProgressLabel">0 / 50 EXP để đột phá</span>
-                  <span id="rankModalNextTitle">Cảnh giới kế: Luyện Khí</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Nickname Setting Box -->
-            <div class="nickname-box">
-              <label for="readerNicknameInput" class="nickname-label">Đạo hiệu hiển thị trên Bảng Phong Thần & Bình luận:</label>
-              <div class="nickname-input-row">
-                <input id="readerNicknameInput" class="nickname-input" type="text" maxlength="24" placeholder="VD: Tiêu Dao Đạo Nhân, Hàn Thỏ Đế...">
-                <button id="saveNicknameBtn" class="nickname-save-btn" type="button">Lưu đạo hiệu</button>
-              </div>
-            </div>
-
-            <h4 class="school-select-title">Chọn Trường Phái Danh Hiệu</h4>
-            <p class="school-select-desc">Danh hiệu của trường phái đã chọn sẽ hiển thị cạnh tên bạn khi bình luận từng đoạn văn:</p>
-
-            <div class="school-cards-grid" id="schoolCardsGrid">
-              <!-- Cultivation Card -->
-              <div class="school-card is-active" data-school="cultivation">
-                <div class="school-card-header">
-                  
-                  <div>
-                    <strong>Tu Tiên Cảnh Giới</strong>
-                    <small>Phù hợp truyện Tiên hiệp, Huyền huyễn</small>
-                  </div>
-                </div>
-                <p class="school-card-path">Phàm Nhân ➔ Luyện Khí ➔ Trúc Cơ ➔ Kim Đan ➔ Nguyên Anh ➔ Hóa Thần ➔ Tiên Tôn</p>
-              </div>
-
-              <!-- Scholarly Card -->
-              <div class="school-card" data-school="scholarly">
-                <div class="school-card-header">
-                  
-                  <div>
-                    <strong>Khoa Bảng Học Thức</strong>
-                    <small>Phù hợp truyện Lịch sử, Cổ đại, Gia đấu</small>
-                  </div>
-                </div>
-                <p class="school-card-path">Đồng Sinh ➔ Tú Tài ➔ Cử Nhân ➔ Thám Hoa ➔ Bảng Nhãn ➔ Trạng Nguyên ➔ Đại Học Sĩ</p>
-              </div>
-
-              <!-- Modern Card -->
-              <div class="school-card" data-school="modern">
-                <div class="school-card-header">
-                  
-                  <div>
-                    <strong>Cày Truyện Hiện Đại</strong>
-                    <small>Phù hợp truyện Đô thị, Võng du, Hài hước</small>
-                  </div>
-                </div>
-                <p class="school-card-path">Người Qua Đường ➔ Độc Giả Mới ➔ Mọt Sách ➔ Đọc Xuyên Đêm ➔ Cao Thủ ➔ Trùm Đọc ➔ Thần Thoại</p>
-              </div>
-            </div>
-
-            <div class="exp-guide-box">
-              <p class="exp-guide-title">Cách tích lũy Tu Vi / EXP:</p>
-              <ul>
-                <li><strong>Đọc 1 chương truyện</strong>: +10 EXP</li>
-                <li><strong>Duy trì chuỗi Streak mỗi ngày</strong>: +50 EXP</li>
-                <li><strong>Bình luận đoạn văn</strong>: +20 EXP</li>
-              </ul>
-            </div>
           </div>
         </div>
       </div>
