@@ -85,6 +85,7 @@ const ROUTES = {
   "/api/admin/analytics": handleAnalytics,
   "/api/admin/users": handleAdminUsers,
   "/api/admin/community": handleAdminCommunity,
+  "/api/admin/chat": handleAdminChat,
   "/api/admin/qa": handleAdminQa,
   "/api/admin/gemini-translate": handleAdminGeminiTranslate,
   "/api/admin/chapter-save": handleAdminChapterSave
@@ -1595,6 +1596,151 @@ async function handleAdminUsers({ request, env }) {
   });
 }
 
+// ---- admin live chat moderation --------------------------------------------
+
+async function handleAdminChat({ request, env, url }) {
+  if (request.method !== "GET" && request.method !== "POST") return methodNotAllowed("GET, POST");
+  await requireAdmin(request, env);
+
+  const supaUrl = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supaUrl || !serviceKey) {
+    throw fail(503, "Chưa cấu hình Supabase cho phòng chat.");
+  }
+
+  const headers = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    "Content-Type": "application/json"
+  };
+
+  if (request.method === "GET") {
+    const room = String(url.searchParams.get("room") || "").trim();
+    const roomFilter = room && room !== "all" ? `&room_id=eq.${encodeURIComponent(room)}` : "";
+    const [msgRes, bansRes] = await Promise.all([
+      fetch(`${supaUrl}/rest/v1/chat_messages?select=id,room_id,user_id,author_name,avatar_url,content,reply_to_author,book_ref_id,book_ref_title,book_ref_chapter,is_pinned,is_admin,created_at${roomFilter}&order=created_at.desc&limit=100`, {
+        headers,
+        signal: AbortSignal.timeout(10000)
+      }),
+      fetch(`${supaUrl}/rest/v1/chat_bans?select=user_id,email,reason,expires_at,created_at&order=created_at.desc&limit=100`, {
+        headers,
+        signal: AbortSignal.timeout(10000)
+      })
+    ]);
+
+    const messages = msgRes.ok ? await msgRes.json().catch(() => []) : [];
+    const bans = bansRes.ok ? await bansRes.json().catch(() => []) : [];
+    const now = Date.now();
+    const activeBans = (Array.isArray(bans) ? bans : []).filter(
+      (b) => !b.expires_at || new Date(b.expires_at).getTime() > now
+    );
+    return json({
+      messages: Array.isArray(messages) ? messages : [],
+      bans: activeBans
+    });
+  }
+
+  const body = await readJson(request);
+  const action = String(body?.action || "").toLowerCase();
+
+  if (action === "delete") {
+    const id = String(body?.messageId || "").trim();
+    if (!id) throw fail(400, "Thiếu ID tin nhắn cần xóa.");
+    const resp = await fetch(`${supaUrl}/rest/v1/chat_messages?id=eq.${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers,
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!resp.ok) throw fail(502, "Không xóa được tin nhắn.");
+    return json({ ok: true, deletedId: id });
+  }
+
+  if (action === "pin" || action === "unpin") {
+    const id = String(body?.messageId || "").trim();
+    if (!id) throw fail(400, "Thiếu ID tin nhắn.");
+    const resp = await fetch(`${supaUrl}/rest/v1/chat_messages?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { ...headers, Prefer: "return=representation" },
+      body: JSON.stringify({ is_pinned: action === "pin" }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!resp.ok) throw fail(502, "Không cập nhật được trạng thái ghim.");
+    return json({ ok: true, messageId: id, isPinned: action === "pin" });
+  }
+
+  if (action === "ban") {
+    const userId = String(body?.userId || "").trim();
+    if (!userId) throw fail(400, "Thiếu ID người dùng cần khóa.");
+    const hours = Number(body?.durationHours);
+    const expiresAt = Number.isFinite(hours) && hours > 0
+      ? new Date(Date.now() + hours * 3600 * 1000).toISOString()
+      : null;
+    const resp = await fetch(`${supaUrl}/rest/v1/chat_bans?on_conflict=user_id`, {
+      method: "POST",
+      headers: { ...headers, Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify({
+        user_id: userId,
+        email: String(body?.email || "").slice(0, 120),
+        reason: String(body?.reason || "Vi phạm nội quy phòng chat").slice(0, 200),
+        expires_at: expiresAt
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!resp.ok) throw fail(502, "Không thể khóa tài khoản này.");
+    return json({ ok: true, userId, expiresAt });
+  }
+
+  if (action === "unban") {
+    const userId = String(body?.userId || "").trim();
+    if (!userId) throw fail(400, "Thiếu ID người dùng.");
+    const resp = await fetch(`${supaUrl}/rest/v1/chat_bans?user_id=eq.${encodeURIComponent(userId)}`, {
+      method: "DELETE",
+      headers,
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!resp.ok) throw fail(502, "Không thể mở khóa tài khoản này.");
+    return json({ ok: true, userId });
+  }
+
+  if (action === "announce") {
+    const content = String(body?.content || "").trim();
+    if (!content || content.length > 400) throw fail(400, "Nội dung thông báo phải từ 1 đến 400 ký tự.");
+    const roomId = String(body?.roomId || "global").trim().replace(/[^a-zA-Z0-9:_-]/g, "").slice(0, 110) || "global";
+    const row = {
+      room_id: roomId,
+      user_id: "00000000-0000-0000-0000-000000000001",
+      author_name: String(body?.authorName || "Quản trị viên").trim().slice(0, 60),
+      avatar_url: /^https:\/\//.test(String(body?.avatarUrl || "")) ? String(body.avatarUrl).slice(0, 980) : "",
+      content,
+      is_admin: true,
+      is_pinned: Boolean(body?.pin)
+    };
+    if (body?.replyTo?.id) {
+      row.reply_to_id = String(body.replyTo.id);
+      row.reply_to_author = String(body.replyTo.author || "").slice(0, 60);
+      row.reply_to_snippet = String(body.replyTo.snippet || "").slice(0, 140);
+    }
+    if (body?.bookRef?.id) {
+      row.book_ref_id = String(body.bookRef.id).slice(0, 100);
+      row.book_ref_title = String(body.bookRef.title || "").slice(0, 160);
+      if (Number.isFinite(Number(body.bookRef.chapter)) && Number(body.bookRef.chapter) > 0) {
+        row.book_ref_chapter = Math.floor(Number(body.bookRef.chapter));
+      }
+    }
+    const resp = await fetch(`${supaUrl}/rest/v1/chat_messages`, {
+      method: "POST",
+      headers: { ...headers, Prefer: "return=representation" },
+      body: JSON.stringify(row),
+      signal: AbortSignal.timeout(10000)
+    });
+    const inserted = await resp.json().catch(() => null);
+    if (!resp.ok) throw fail(502, inserted?.message || "Không gửi được thông báo quản trị.");
+    return json({ ok: true, message: Array.isArray(inserted) ? inserted[0] : inserted });
+  }
+
+  throw fail(400, "Thao tác không hợp lệ.");
+}
+
 // ---- admin community ------------------------------------------------------
 async function handleAdminCommunity({ request, env }) {
   await requireAdmin(request, env);
@@ -2789,7 +2935,7 @@ function contentSecurityPolicy(env) {
     "script-src 'self'",
     "style-src 'self'",
     // Google resumable upload sessions, Supabase analytics and Gemini API.
-    `connect-src 'self'${cdn ? ` ${cdn}` : ""} https://www.googleapis.com https://*.supabase.co https://generativelanguage.googleapis.com https://gateway.ai.cloudflare.com`,
+    `connect-src 'self'${cdn ? ` ${cdn}` : ""} https://www.googleapis.com https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com https://gateway.ai.cloudflare.com`,
     "media-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",

@@ -280,7 +280,9 @@ test("every admin route refuses an anonymous caller", async () => {
     ["/api/admin/crawler", "GET"],
     ["/api/admin/translate", "GET"],
     ["/api/admin/catalog", "POST"],
-    ["/api/admin/analytics", "GET"]
+    ["/api/admin/analytics", "GET"],
+    ["/api/admin/chat", "GET"],
+    ["/api/admin/chat", "POST"]
   ]) {
     // A GET must not be given a body, or Request itself throws.
     const response = await call(pathname, method === "GET" ? { method } : { method, body: {} });

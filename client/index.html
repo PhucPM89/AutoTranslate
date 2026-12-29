@@ -746,6 +746,10 @@
                 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                 <span>Thành viên</span>
               </button>
+              <button id="adminChatTab" class="admin-tab admin-nav-item" type="button" role="tab" aria-selected="false" aria-controls="adminChatPanel">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <span>Phòng chat</span>
+              </button>
             </div>
 
             <div class="admin-nav-divider" aria-hidden="true"></div>
@@ -1504,6 +1508,60 @@
           <div id="adminUsersLoading" class="users-loading-state" hidden>
             <span class="spinner"></span>
             <p>Đang tải danh sách người dùng...</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="adminChatPanel" class="admin-chat-panel" hidden aria-labelledby="adminChatTitle">
+        <div class="crawler-overview">
+          <div>
+            <p class="eyebrow">Cộng đồng trực tuyến</p>
+            <h3 id="adminChatTitle">Quản lý Phòng chat</h3>
+          </div>
+          <div class="admin-users-actions">
+            <select id="adminChatRoomFilter" class="admin-chat-room-select" aria-label="Lọc theo phòng">
+              <option value="all">Tất cả phòng</option>
+              <option value="global">Sảnh chung</option>
+            </select>
+            <button id="adminChatRefresh" class="secondary-action" type="button">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6v6h-6M4 18v-6h6"></path><path d="M18.49 9A7 7 0 0 0 5.64 6.64L4 9M20 15l-1.64 2.36A7 7 0 0 1 5.51 15"></path></svg>
+              Làm mới
+            </button>
+          </div>
+        </div>
+
+        <form id="adminChatAnnounceForm" class="admin-chat-announce">
+          <input id="adminChatAnnounceInput" type="text" maxlength="400" placeholder="Gửi thông báo quản trị vào Sảnh chung..." aria-label="Nội dung thông báo quản trị" required>
+          <label class="admin-chat-pin-check">
+            <input id="adminChatAnnouncePin" type="checkbox" checked>
+            <span>Ghim đầu phòng</span>
+          </label>
+          <button id="adminChatAnnounceBtn" class="primary-action" type="submit">Đăng thông báo</button>
+        </form>
+
+        <div class="admin-chat-grid">
+          <div class="panel-box">
+            <div class="panel-box-head">
+              <div>
+                <h4>Tin nhắn gần đây</h4>
+                <small id="adminChatCountMeta">0 tin nhắn</small>
+              </div>
+            </div>
+            <div id="adminChatMessagesList" class="admin-chat-list">
+              <p class="stats-empty">Đang tải tin nhắn...</p>
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-box-head">
+              <div>
+                <h4>Tài khoản đang bị khóa chat</h4>
+                <small id="adminChatBansMeta">0 tài khoản</small>
+              </div>
+            </div>
+            <div id="adminChatBansList" class="admin-chat-bans">
+              <p class="stats-empty">Không có tài khoản nào đang bị khóa.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -2378,5 +2436,9 @@
         </div>
       </div>
     </dialog>
+    <button id="liveChatFab" class="live-chat-fab" type="button" aria-label="Mở phòng chat trực tuyến" title="Phòng chat trực tuyến">
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      <span>Phòng chat</span>
+    </button>
   </body>
 </html>

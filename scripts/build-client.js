@@ -57,6 +57,14 @@ const adminUrl = bundle({
   }
 });
 
+const liveChatUrl = bundle({
+  entry: path.join(CLIENT_DIR, "live-chat.js"),
+  outfile: path.join(PUBLIC_DIR, "live-chat.js"),
+  publicPath: "/live-chat.js",
+  format: "esm",
+  define: {}
+});
+
 const appUrl = bundle({
   entry: path.join(CLIENT_DIR, "app.js"),
   outfile: path.join(PUBLIC_DIR, "app.js"),
@@ -65,6 +73,7 @@ const appUrl = bundle({
   define: {
     __ASSET_JSZIP__: JSON.stringify(jszipUrl),
     __ASSET_ADMIN__: JSON.stringify(adminUrl),
+    __ASSET_LIVE_CHAT__: JSON.stringify(liveChatUrl),
     __CDN_BASE__: JSON.stringify(cdnBase),
     __READER_CDN_ENABLED__: JSON.stringify(readerCdnEnabled),
     __SUPABASE_URL__: JSON.stringify(supabaseUrl),

@@ -186,6 +186,18 @@ const els = {
   newApiKeyInput: document.getElementById("newApiKeyInput"),
   addKeyBtn: document.getElementById("adminAddKeyBtn"),
   usersTab: document.getElementById("adminUsersTab"),
+  chatTab: document.getElementById("adminChatTab"),
+  chatPanel: document.getElementById("adminChatPanel"),
+  chatRoomFilter: document.getElementById("adminChatRoomFilter"),
+  chatRefresh: document.getElementById("adminChatRefresh"),
+  chatAnnounceForm: document.getElementById("adminChatAnnounceForm"),
+  chatAnnounceInput: document.getElementById("adminChatAnnounceInput"),
+  chatAnnouncePin: document.getElementById("adminChatAnnouncePin"),
+  chatAnnounceBtn: document.getElementById("adminChatAnnounceBtn"),
+  chatMessagesList: document.getElementById("adminChatMessagesList"),
+  chatCountMeta: document.getElementById("adminChatCountMeta"),
+  chatBansList: document.getElementById("adminChatBansList"),
+  chatBansMeta: document.getElementById("adminChatBansMeta"),
   usersPanel: document.getElementById("adminUsersPanel"),
   usersRefresh: document.getElementById("adminUsersRefresh"),
   usersSearch: document.getElementById("adminUsersSearch"),
@@ -563,6 +575,12 @@ export function mountAdmin(options = {}) {
     els.audioForce?.addEventListener("change", updateAudioSubmitState);
     els.statsTab?.addEventListener("click", () => selectAdminTab("stats"));
     els.usersTab?.addEventListener("click", () => selectAdminTab("users"));
+    els.chatTab?.addEventListener("click", () => selectAdminTab("chat"));
+    els.chatRefresh?.addEventListener("click", loadAdminChat);
+    els.chatRoomFilter?.addEventListener("change", loadAdminChat);
+    els.chatAnnounceForm?.addEventListener("submit", handleAdminChatAnnounce);
+    els.chatMessagesList?.addEventListener("click", handleAdminChatAction);
+    els.chatBansList?.addEventListener("click", handleAdminChatAction);
     els.communityTab?.addEventListener("click", () => selectAdminTab("community"));
     els.communityRefresh?.addEventListener("click", loadAdminCommunity);
     els.adminCommentsSearch?.addEventListener("input", filterAdminComments);
@@ -2070,6 +2088,7 @@ const ADMIN_TABS = [
   { key: "overview", tab: "overviewTab", panel: "overviewPanel", eyebrow: "Quản trị", title: "Tổng quan" },
   { key: "stats", tab: "statsTab", panel: "statsPanel", eyebrow: "Thống kê", title: "Thống kê độc giả" },
   { key: "users", tab: "usersTab", panel: "usersPanel", eyebrow: "Thành viên", title: "Danh sách thành viên" },
+  { key: "chat", tab: "chatTab", panel: "chatPanel", eyebrow: "Cộng đồng", title: "Quản lý Phòng chat" },
   { key: "books", tab: "booksTab", panel: "booksPanel", eyebrow: "Kho truyện", title: "Kho truyện & Biên tập" },
   { key: "translate", tab: "translateTab", panel: "translatePanel", eyebrow: "Dịch thuật", title: "Dịch tự động" },
   { key: "audio", tab: "audioTab", panel: "audioPanel", eyebrow: "Audio", title: "Audio truyện" },
@@ -2118,6 +2137,7 @@ function selectAdminTab(tab) {
   if (activeAdminTab === "keys") loadAdminKeys();
   if (activeAdminTab === "stats") loadAnalytics();
   if (activeAdminTab === "users") loadAdminUsers();
+  if (activeAdminTab === "chat") loadAdminChat();
   if (activeAdminTab === "community") loadAdminCommunity();
   if (activeAdminTab === "crawler") { loadCrawlerConfig(); startCrawlerPolling(); }
   else stopCrawlerPolling();
@@ -3008,6 +3028,130 @@ async function uploadToStorage(file, kind, signal, onProgress) {
 }
 
 // ------------------------------------------------------------- USERS CONTROLLER
+
+async function loadAdminChat() {
+  if (!els.chatMessagesList) return;
+  const room = els.chatRoomFilter?.value || "all";
+  els.chatMessagesList.innerHTML = '<p class="stats-empty">Đang tải tin nhắn...</p>';
+  try {
+    const data = await requestJson(`/api/admin/chat?room=${encodeURIComponent(room)}`);
+    const msgs = Array.isArray(data.messages) ? data.messages : [];
+    const bans = Array.isArray(data.bans) ? data.bans : [];
+
+    if (els.chatCountMeta) els.chatCountMeta.textContent = `${msgs.length} tin nhắn gần nhất`;
+    if (els.chatBansMeta) els.chatBansMeta.textContent = `${bans.length} tài khoản`;
+
+    if (!msgs.length) {
+      els.chatMessagesList.innerHTML = '<p class="stats-empty">Chưa có tin nhắn nào.</p>';
+    } else {
+      els.chatMessagesList.innerHTML = msgs.map((m) => {
+        const roomLabel = m.room_id === "global" ? "Sảnh chung" : m.room_id.replace(/^book:/, "Truyện: ");
+        const timeStr = m.created_at ? new Date(m.created_at).toLocaleString("vi-VN") : "";
+        return `<div class="admin-chat-row ${m.is_pinned ? "is-pinned" : ""}">
+          <div class="admin-chat-row-main">
+            <div class="admin-chat-row-head">
+              <strong>${escapeHtml(m.author_name || "Độc giả")}</strong>
+              ${m.is_admin ? '<span class="lc-admin-badge">Quản trị</span>' : ""}
+              ${m.is_pinned ? '<span class="lc-pinned-label">Đang ghim</span>' : ""}
+              <span class="admin-chat-room-tag">${escapeHtml(roomLabel)}</span>
+              <small>${escapeHtml(timeStr)}</small>
+            </div>
+            <p class="admin-chat-row-content">${escapeHtml(m.content)}</p>
+          </div>
+          <div class="admin-chat-row-actions">
+            <button type="button" class="secondary-action btn-sm" data-chat-act="${m.is_pinned ? "unpin" : "pin"}" data-id="${escapeHtml(m.id)}">${m.is_pinned ? "Bỏ ghim" : "Ghim"}</button>
+            <button type="button" class="secondary-action btn-sm" data-chat-act="delete" data-id="${escapeHtml(m.id)}">Xóa</button>
+            ${!m.is_admin && m.user_id ? `<button type="button" class="secondary-action btn-sm" data-chat-act="ban" data-uid="${escapeHtml(m.user_id)}" data-author="${escapeHtml(m.author_name || "")}">Khóa 24h</button>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    if (els.chatBansList) {
+      if (!bans.length) {
+        els.chatBansList.innerHTML = '<p class="stats-empty">Không có tài khoản nào đang bị khóa.</p>';
+      } else {
+        els.chatBansList.innerHTML = bans.map((b) => {
+          const until = b.expires_at ? `Đến ${new Date(b.expires_at).toLocaleString("vi-VN")}` : "Vĩnh viễn";
+          return `<div class="admin-ban-row">
+            <div>
+              <strong>${escapeHtml(b.email || b.user_id.slice(0, 12))}</strong>
+              <small>${escapeHtml(b.reason || "Vi phạm nội quy")} (${escapeHtml(until)})</small>
+            </div>
+            <button type="button" class="secondary-action btn-sm" data-chat-act="unban" data-uid="${escapeHtml(b.user_id)}">Mở khóa</button>
+          </div>`;
+        }).join("");
+      }
+    }
+  } catch (err) {
+    els.chatMessagesList.innerHTML = `<p class="stats-empty text-error">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+async function handleAdminChatAnnounce(event) {
+  event.preventDefault();
+  const content = String(els.chatAnnounceInput?.value || "").trim();
+  if (!content) return;
+  if (els.chatAnnounceBtn) els.chatAnnounceBtn.disabled = true;
+  try {
+    const user = adminHost.authClient?.getUser?.() || {};
+    await requestJson("/api/admin/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "announce",
+        roomId: "global",
+        content,
+        pin: Boolean(els.chatAnnouncePin?.checked),
+        authorName: user.fullName || "Quản trị viên",
+        avatarUrl: user.avatarUrl || ""
+      })
+    });
+    if (els.chatAnnounceInput) els.chatAnnounceInput.value = "";
+    setStatus("Đã đăng thông báo vào Sảnh chung.");
+    await loadAdminChat();
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    if (els.chatAnnounceBtn) els.chatAnnounceBtn.disabled = false;
+  }
+}
+
+async function handleAdminChatAction(event) {
+  const btn = event.target.closest("[data-chat-act]");
+  if (!btn) return;
+  const act = btn.dataset.chatAct;
+  btn.disabled = true;
+  try {
+    if (act === "delete" || act === "pin" || act === "unpin") {
+      await requestJson("/api/admin/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: act, messageId: btn.dataset.id })
+      });
+    } else if (act === "ban") {
+      if (!confirm(`Khóa nhắn tin 24 giờ đối với ${btn.dataset.author || "tài khoản này"}?`)) {
+        btn.disabled = false;
+        return;
+      }
+      await requestJson("/api/admin/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "ban", userId: btn.dataset.uid, durationHours: 24, reason: "Vi phạm nội quy phòng chat" })
+      });
+    } else if (act === "unban") {
+      await requestJson("/api/admin/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unban", userId: btn.dataset.uid })
+      });
+    }
+    await loadAdminChat();
+  } catch (err) {
+    setStatus(err.message, true);
+    btn.disabled = false;
+  }
+}
 
 async function loadAdminUsers() {
   if (!els.usersTbody) return;

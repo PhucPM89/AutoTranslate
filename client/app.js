@@ -124,6 +124,7 @@ const ANALYTICS_VISIT_KEY = "epubTranslator.visitCounted";
 const ANALYTICS_READ_KEY = "epubTranslator.readCounted";
 const JSZIP_URL = __ASSET_JSZIP__;
 const ADMIN_MODULE_URL = __ASSET_ADMIN__;
+const LIVE_CHAT_MODULE_URL = __ASSET_LIVE_CHAT__;
 // Drive-backed reader data is served same-origin through Pages Functions. A CDN
 // value is retained only for an explicitly enabled legacy deployment.
 const CDN_BASE = String(__CDN_BASE__ || "").replace(/\/$/, "");
@@ -140,6 +141,7 @@ const FALLBACK_BOOK_COVERS = [
 ];
 const els = {
   adminOpen: document.getElementById("adminOpen"),
+  liveChatFab: document.getElementById("liveChatFab"),
   adminWorkspaceView: document.getElementById("adminDialog"),
   navEpubStudioBtn: document.getElementById("navEpubStudioBtn"),
   accountOpen: document.getElementById("accountOpen"),
@@ -609,6 +611,7 @@ function bindEvents() {
     setAdminPreviewingReader(false);
     showAdminWorkspace({ tab: "overview", updateHash: true, autoAuth: true });
   });
+  els.liveChatFab?.addEventListener("click", () => openLiveChatPanel());
   els.navEpubStudioBtn?.addEventListener("click", () => showEpubStudioView());
   els.studioBackToLibrary?.addEventListener("click", showLibrary);
   els.featuredRead?.addEventListener("click", openFeaturedBook);
@@ -709,6 +712,66 @@ function loadScript(url) {
     script.onerror = () => reject(new Error("Không tải được thư viện đọc EPUB."));
     document.head.appendChild(script);
   });
+}
+
+let liveChatModulePromise = null;
+
+function getCurrentLiveChatBookContext() {
+  if (els.readerView && !els.readerView.hidden) {
+    const id = state.mode === "cdn" ? bookIdFromState() : state.bookId;
+    if (id) {
+      return {
+        id,
+        title: state.title || libraryState.detailBook?.title || id,
+        chapter: Number(state.currentIndex || 0) + 1
+      };
+    }
+  }
+  if (els.bookView && !els.bookView.hidden && libraryState.detailBook?.id) {
+    return {
+      id: libraryState.detailBook.id,
+      title: libraryState.detailBook.title || libraryState.detailBook.id,
+      chapter: null
+    };
+  }
+  return null;
+}
+
+function openLiveChatPanel(options = {}) {
+  if (els.liveChatFab) els.liveChatFab.disabled = true;
+  if (!liveChatModulePromise) {
+    liveChatModulePromise = import(LIVE_CHAT_MODULE_URL);
+  }
+  return liveChatModulePromise
+    .then((mod) => mod.mountLiveChat({
+      supabaseUrl: SUPABASE_URL,
+      supabaseAnonKey: SUPABASE_ANON_KEY,
+      authClient,
+      getBookContext: getCurrentLiveChatBookContext,
+      onNavigateBook: ({ bookId, chapter }) => {
+        if (!bookId) return;
+        const cleanId = cleanBookId(bookId);
+        const book = libraryState.books.find((item) => cleanBookId(item.id) === cleanId || item.id === bookId);
+        if (!book) {
+          showToast("Không tìm thấy bộ truyện này trong thư viện.");
+          return;
+        }
+        if (chapter && chapter > 0) {
+          loadCatalogBook(book, fallbackCoverForBook(book), { targetChapterIndex: Math.max(0, chapter - 1) });
+        } else {
+          showBookDetail(book);
+        }
+      },
+      ...options
+    }))
+    .catch((err) => {
+      liveChatModulePromise = null;
+      console.warn("Unable to load live chat module:", err);
+      showToast("Không thể mở phòng chat lúc này.");
+    })
+    .finally(() => {
+      if (els.liveChatFab) els.liveChatFab.disabled = false;
+    });
 }
 
 function bootstrapAdminPanel(options = {}) {
